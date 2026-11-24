@@ -89,7 +89,7 @@ export const LENITA_LOCAL = {
   // 🗂️ Etiquetas del INICIO (src/config/categoriasLocales.js).
   etiquetas: ['almuerzos', 'asados'],
 
-  admins: [ADMIN_EMAIL],
+  admins: [ADMIN_EMAIL, 'fabianrodriguez969@gmail.com'], // Fabián (Jefe de Telemarketing, demo para su suegra)
   // activa:false → NO sale aún en el buscador público: WhatsApp por defecto y precios de los
   // especiales por confirmar. Se enciende desde /superadmin cuando el dueño dé el visto bueno.
   suscripcion: { activa: false, plan: 'piloto' },
