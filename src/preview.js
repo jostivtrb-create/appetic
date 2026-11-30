@@ -66,6 +66,10 @@ export async function getPreviewLocal(slug) {
     const { CHICKEN_LOCAL, CHICKEN_PRODUCTOS } = await import('./dev/chickenZone')
     return { local: CHICKEN_LOCAL, productos: CHICKEN_PRODUCTOS }
   }
+  if (slug === 'all-in-mirador') {
+    const { MIRADOR_LOCAL, MIRADOR_PRODUCTOS } = await import('./dev/allInMirador')
+    return { local: MIRADOR_LOCAL, productos: MIRADOR_PRODUCTOS }
+  }
   return null
 }
 

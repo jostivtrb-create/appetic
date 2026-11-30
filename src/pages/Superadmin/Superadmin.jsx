@@ -124,7 +124,7 @@ export default function Superadmin() {
   // Siempre se pintan 2 casillas aunque el local tenga guardado 1 correo (o ninguno):
   // la 2ª va vacía y es opcional. Si un seed dejó MÁS de dos, se muestran todos en vez
   // de recortarlos en silencio (borrar un admin debe ser algo que se ve y se decide).
-  const CUPOS_ADMIN = 2
+  const CUPOS_ADMIN = 4 // hasta 4 dueños (guía «Cafetería en Appetic» D14)
   const casillas = (admins) =>
     Array.from({ length: Math.max(CUPOS_ADMIN, admins?.length || 0) }, (_, i) => admins?.[i] || '')
   // Normaliza lo escrito a la lista que se guardaría: minúsculas, sin vacíos ni repetidos.

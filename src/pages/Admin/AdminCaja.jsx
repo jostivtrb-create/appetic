@@ -19,6 +19,7 @@ import './Inventario.css'
 import { avisarDemo } from '../../components/Demo/eventosDemo'
 import './Cobro.css'
 import './Caja.css'
+import './CajaOscura.css'
 
 // 💵 CAJA (guía «Cuentas del negocio» D6, D12, D22 y D29): el día del negocio, con el orden del
 // POS de La Catrina —cabecera con la plata, pestañas 🛒 Vender · 🧾 Ventas · 💸 Gastos (abajo en
@@ -68,10 +69,18 @@ export default function AdminCaja({ local, productos, demo, usuario, esAdmin }) 
   useEffect(() => cuentasApi.escucharResumen(`d_${hoy}`, setDia, () => {}), [cuentasApi, hoy])
   useEffect(() => esAdmin && tiene(local, 'cuentas') ? cuentasApi.escucharSaldos(setSaldos, () => {}) : undefined, [cuentasApi, esAdmin, local])
   const cuentasTop = cuentasDe(local).slice(0, 2)
+  // 🌙 Caja oscura (guía «Cafetería en Appetic» D4): tema elegible en Apariencia. Mientras se está
+  // en la Caja, el fondo de todo el panel también se oscurece; al salir vuelve a ser claro.
+  const oscura = local.cajaTema === 'oscura'
+  useEffect(() => {
+    if (!oscura) return undefined
+    document.documentElement.classList.add('caja-oscura')
+    return () => document.documentElement.classList.remove('caja-oscura')
+  }, [oscura])
   const abiertas = new Set((porCobrar || []).map(c => c.destino?.mesa ? `m${c.destino.mesa}` : c.id)).size
 
   return (
-    <div className="pv" style={coloresComanda(local).vars}>
+    <div className={`pv${oscura ? ' pv-oscura' : ''}`} style={coloresComanda(local).vars}>
       <header className="pv-top">
         <div className="pv-marca">
           <span className="pv-marca-logo" aria-hidden="true">

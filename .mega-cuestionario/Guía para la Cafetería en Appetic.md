@@ -131,8 +131,8 @@ Ninguna de diseño. Bloqueos de **acceso** (no de decisión):
 
 Cada fase se construye en la rama `claude/happy-mccarthy-7kkjsb`, con `npm run build` y prueba en vista previa. Nada a `main` sin permiso.
 
-- [ ] **F0 · El local** — `src/dev/allInMirador.js` (menú real desde `catrina_platos`, categorías, Efectivo + Nequi, 4 dueños, cortesía con todos los paquetes), registro en `?preview=1`, `scripts/seed-all-in-mirador.mjs`. Tope de dueños 2 → 4.
-- [ ] **F1 · Tema «Caja oscura»** (genérico) — interruptor en Configuración › Apariencia; clase en `.pv` que cambia solo las variables de `Caja.css`/`Cobro.css` (fondo espresso, paneles, color del local como acento; la cafetería: dorado). Colores pastel por mesa, animaciones `pop/sube/recien`, presión 0,96. Los locales que no lo prenden no cambian.
+- [~] **F0 · El local** (hecho: archivo, vista previa, seed solo del documento, tope 4 dueños · falta: menú real, llega con F9) — `src/dev/allInMirador.js` (menú real desde `catrina_platos`, categorías, Efectivo + Nequi, 4 dueños, cortesía con todos los paquetes), registro en `?preview=1`, `scripts/seed-all-in-mirador.mjs`. Tope de dueños 2 → 4.
+- [x] **F1 · Tema «Caja oscura»** (genérico) — interruptor en Configuración › Apariencia; clase en `.pv` que cambia solo las variables de `Caja.css`/`Cobro.css` (fondo espresso, paneles, color del local como acento; la cafetería: dorado). Colores pastel por mesa, animaciones `pop/sube/recien`, presión 0,96. Los locales que no lo prenden no cambian.
 - [ ] **F2 · Infografía de receta** — campo de imagen en el editor de producto; presión larga del producto en la Caja la abre a pantalla completa; borde dorado si tiene.
 - [ ] **F3 · Vender sin señal** (todos los locales) — caché local de Firestore y venta escrita sin transacción (lote con `increment`), aviso «sin señal · se sube al volver».
 - [ ] **F4 · Fiado + abonos** — método «Fiado» en Cobro (también dentro del pago dividido), deudores del local con autocompletar y «debe $X», «Abono» en la Caja (entra a Efectivo o Nequi). Interruptor en Contabilidad.
@@ -152,3 +152,6 @@ Cada fase se construye en la rama `claude/happy-mccarthy-7kkjsb`, con `npm run b
 - **30-nov-2026** — Ronda 1 rehecha con la plantilla nueva (publicada como artefacto, respuestas concretas en las ideas): la copia de la skill en Appetic estaba vieja; se igualó a la de Infiniity.
 - **30-nov-2026** — Ronda 1 respondida → D1–D12. Ronda 2 entregada.
 - **30-nov-2026** — Ronda 2 respondida → D13–D22. Cerradas las rondas; plan F0–F11 escrito.
+- **30-nov-2026** — F1 hecho: `src/pages/Admin/CajaOscura.css` (todo bajo `.pv-oscura`; solo cambia colores) + interruptor «Colores de la Caja» en Configuración › Apariencia (`local.cajaTema`). Mientras se está en la Caja, `html.caja-oscura` oscurece también la cabecera del panel. Probado en vista previa (PC y celular); Sabor del Día sigue igual. Las reglas ya dejaban al dueño escribir `cajaTema` (no está en la lista prohibida).
+- **30-nov-2026** — F0: `src/dev/allInMirador.js` (slug `all-in-mirador`, dorado #E8C47C sobre espresso, Efectivo + Nequi, 4 dueños, cortesía). El menú es PROVISIONAL de vista previa. `scripts/seed-all-in-mirador.mjs` crea solo el documento del local, **nunca toca productos** (el seed normal borra los que no están en el archivo y pisaría el menú migrado). `CUPOS_ADMIN` del superadmin 2 → 4.
+- **Decidido sobre la marcha:** slug `all-in-mirador`; el menú del cliente también en espresso + dorado (es su marca).

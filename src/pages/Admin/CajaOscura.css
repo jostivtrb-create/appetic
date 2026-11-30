@@ -1,0 +1,108 @@
+/* 🌙 CAJA OSCURA (guía «Cafetería en Appetic» D4): la piel del POS «All In» de la cafetería, como
+   tema que CUALQUIER local puede elegir en Configuración › Apariencia (local.cajaTema = 'oscura').
+   Solo redefine los colores dentro de .pv-oscura: el orden y la lógica de la Caja son los de siempre,
+   y los locales que no lo eligen no cambian. El acento es el color del local (--cm-mesa): con el
+   dorado de la cafetería queda el espresso + dorado de siempre. */
+.pv-oscura {
+  color-scheme: dark;
+  --bg: #16120e;
+  --surface: #241d17;
+  --surface-2: #2e261e;
+  --border: #45392d;
+  --text: #fbf6ee;
+  --text-soft: #d3c7b4;
+  --text-faint: #9c8f7d;
+  --shadow-sm: 0 1px 0 rgba(0, 0, 0, .35);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, .6);
+  --danger: #e0614f;
+  --acc-soft: color-mix(in srgb, var(--acc) 16%, var(--surface));
+  --acc-line: color-mix(in srgb, var(--acc) 50%, var(--border));
+  --acc-grad: linear-gradient(135deg, color-mix(in srgb, var(--acc) 82%, #fff), var(--acc) 55%, color-mix(in srgb, var(--acc) 78%, #000));
+  --ok: #9fdcab;
+  --malo: #f59a8a;
+  color: var(--text);
+}
+
+/* El fondo de todo el panel se oscurece mientras se está en la Caja (AdminCaja pone la clase en <html>) */
+html.caja-oscura body,
+html.caja-oscura .admin { background: #16120e; }
+html.caja-oscura .admin-top,
+html.caja-oscura .admin-tabs { background: #16120e; color: #fbf6ee; border-color: #45392d; }
+html.caja-oscura .admin-top-eyebrow { color: #d3c7b4; }
+html.caja-oscura .admin-top-nombre { color: #fbf6ee; }
+
+/* Números: siempre en columnas parejas y con peso */
+.pv-oscura .pv-caja b,
+.pv-oscura .pv-plato-precio,
+.pv-oscura .pv-cuenta small { font-variant-numeric: tabular-nums; }
+.pv-oscura .pv-marca b { font-weight: 900; letter-spacing: .03em; }
+.pv-oscura .pv-marca small,
+.pv-oscura .pv-caja small { letter-spacing: .06em; text-transform: uppercase; }
+
+/* Productos: tarjetas espresso, borde que se enciende con el color de la cuenta */
+.pv-oscura .pv-plato { box-shadow: none; }
+.pv-oscura .pv-plato:hover { border-color: var(--acc-line); }
+.pv-oscura .pv-plato:active,
+.pv-oscura .pv-cuenta:active { transform: scale(.96); }
+.pv-oscura .pv-plato.on { background: linear-gradient(180deg, color-mix(in srgb, var(--sel) 20%, var(--surface)), var(--surface)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--sel) 55%, transparent) inset; }
+.pv-oscura .pv-plato-n { color: #1a1408; }
+.pv-oscura .pv-cuenta.on,
+.pv-oscura .pv-cuenta.mesa.on { background: color-mix(in srgb, var(--sel, var(--acc)) 16%, var(--surface)); }
+
+/* Barra de abajo (celular) y botones principales con el degradado del acento */
+.pv-oscura .pv-vistas { background: var(--surface); }
+@media (max-width: 1023.98px) {
+  .pv-oscura .pv-vistas { box-shadow: 0 -8px 24px rgba(0, 0, 0, .45); }
+}
+.pv-oscura .cb-cobrar,
+.pv-oscura .pv-cobrar { background: var(--acc-grad); color: #1a1408; box-shadow: 0 12px 28px -14px var(--acc); }
+.pv-oscura .cb-cobrar:disabled { background: var(--surface-2); color: var(--text-faint); box-shadow: none; }
+
+/* Cajitas de estado claras → sus versiones de noche */
+.pv-oscura .pv-ya.fin,
+.pv-oscura .cb-efectivo { background: color-mix(in srgb, var(--ok) 10%, var(--surface)); border-color: color-mix(in srgb, var(--ok) 35%, var(--border)); }
+.pv-oscura .cb-billetes button { border-color: color-mix(in srgb, var(--ok) 35%, var(--border)); background: var(--surface-2); color: var(--text); }
+.pv-oscura .cb-billetes button.on { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 18%, var(--surface)); }
+.pv-oscura .cb-vueltas,
+.pv-oscura .cb-menos,
+.pv-oscura .pv-ok,
+.pv-oscura .ca-dif.cuadra,
+.pv-oscura .pv-cuenta.mesa.lista small { color: var(--ok); }
+.pv-oscura .pv-error,
+.pv-oscura .cb-error,
+.pv-oscura .pv-eliminada,
+.pv-oscura .pv-eliminar { background: color-mix(in srgb, var(--malo) 12%, var(--surface)); border-color: color-mix(in srgb, var(--malo) 35%, var(--border)); color: var(--malo); }
+.pv-oscura .pv-eliminar p,
+.pv-oscura .pv-elim-q b,
+.pv-oscura .pv-ya-acc.seguro span { color: var(--malo); }
+.pv-oscura .pv-elim-q button { border-color: color-mix(in srgb, var(--malo) 35%, var(--border)); color: var(--text); }
+.pv-oscura .pv-elim-q button.on { background: color-mix(in srgb, var(--malo) 16%, var(--surface)); }
+.pv-oscura .pv-cambios,
+.pv-oscura .pv-viejas { background: color-mix(in srgb, var(--acc) 12%, var(--surface)); border-color: var(--acc-line); color: var(--text); }
+.pv-oscura .pv-otro-dia,
+.pv-oscura .pv-cuenta.vieja small,
+.pv-oscura .cb-aviso { color: #f1c27a; }
+.pv-oscura .ca-dif.sobra { color: #9cc4f5; }
+.pv-oscura .cb-mini button.on { box-shadow: 0 2px 6px rgba(0, 0, 0, .4); }
+.pv-oscura input,
+.pv-oscura textarea,
+.pv-oscura select { color: var(--text); }
+.pv-oscura .ca-cant input,
+.pv-oscura .pv-com { background: var(--surface-2); }
+.pv-oscura .pv-hoja-fondo,
+.pv-oscura .cb-velo { background: rgba(0, 0, 0, .62); }
+
+/* El aviso de insumos por acabarse, de noche */
+.pv-oscura .inv-aviso { background: color-mix(in srgb, #f1c27a 12%, var(--surface)); border-color: color-mix(in srgb, #f1c27a 40%, var(--border)); color: var(--text); }
+
+/* Una ficha recién abierta brilla un momento (como en el POS de la cafetería) */
+.pv-oscura .pv-cuenta.recien { animation: pvRecien 3s ease-out 1; }
+@keyframes pvRecien {
+  0%, 30% { box-shadow: 0 0 0 2px var(--sel, var(--acc)), 0 0 22px -2px var(--sel, var(--acc)); }
+  100% { box-shadow: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pv-oscura .pv-cuenta.recien { animation: none; }
+}
+html.caja-oscura .admin-tabs button { color: #d3c7b4; }
+html.caja-oscura .admin-tabs button.on { color: #fbf6ee; }

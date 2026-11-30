@@ -86,6 +86,8 @@ export default function AdminConfig({ local, onUpdate, onSubirBanner, vista = 'n
     return limpio
   })
   const [logoAnim, setLogoAnim] = useState(resolverLogoAnim(local))
+  // 🌙 Tema de la Caja (guía «Cafetería en Appetic» D4): la de siempre o la oscura del POS de la cafetería.
+  const [cajaTema, setCajaTema] = useState(local.cajaTema === 'oscura' ? 'oscura' : 'clara')
   const [ubicacion, setUbicacion] = useState(local.ubicacion || null)
   const [ubicEstado, setUbicEstado] = useState('idle') // idle | cargando | ok | error
   const [guardando, setGuardando] = useState(false)
@@ -100,7 +102,7 @@ export default function AdminConfig({ local, onUpdate, onSubirBanner, vista = 'n
   useEffect(() => { setParte(vista === 'apariencia' ? 'portada' : 'whatsapp') }, [vista])
   const elegir = id => { setParte(id); entrar.abrir() }
   // ¿Hay cambios sin guardar? (lo que guarda «Guardar cambios»; banner y buscador se guardan solos)
-  const foto = JSON.stringify({ whatsapp, abre, cierra, dias, domicilio, recoger, maxKm, tarifas, logoAnim, ubicacion })
+  const foto = JSON.stringify({ whatsapp, abre, cierra, dias, domicilio, recoger, maxKm, tarifas, logoAnim, cajaTema, ubicacion })
   const inicial = useRef(foto)
   const sinGuardar = foto !== inicial.current
 
@@ -199,6 +201,7 @@ export default function AdminConfig({ local, onUpdate, onSubirBanner, vista = 'n
       },
       recoger,
       logoAnim,
+      cajaTema,
     }
     if (ubicacion) cambios.ubicacion = ubicacion
     await onUpdate(cambios)
@@ -251,6 +254,7 @@ export default function AdminConfig({ local, onUpdate, onSubirBanner, vista = 'n
   ] : [
     { id: 'portada', icono: '🖼️', nombre: 'Portada del local', nota: bannerPreview ? 'Con foto' : 'Sin foto', tono: bannerPreview ? null : 'aviso' },
     ...(conAnim ? [{ id: 'logo', icono: '✨', nombre: 'Animación del logo', nota: animTxt }] : []),
+    { id: 'caja', icono: '💵', nombre: 'Colores de la Caja', nota: cajaTema === 'oscura' ? 'Oscura' : 'Clara (la de siempre)' },
   ]
   const actual = items.find(i => i.id === parte) || items[0]
 
@@ -436,6 +440,21 @@ export default function AdminConfig({ local, onUpdate, onSubirBanner, vista = 'n
                 ))}
               </div>
               <div className="ac2-muestra"><MuestraLogo local={local} anim={logoAnim} /></div>
+            </div>
+          </PanelTarjeta>
+        )}
+
+        {actual.id === 'caja' && (
+          <PanelTarjeta icono="💵" titulo="Colores de la Caja" sub="Cómo se ve la Caja para ti y tu equipo. No cambia nada de lo que ven tus clientes.">
+            <div className="ac2-anims ac2-caja" role="radiogroup" aria-label="Colores de la Caja">
+              {[
+                { id: 'clara', label: 'Clara (la de siempre)', nota: 'Fondo claro con el color de tu local.' },
+                { id: 'oscura', label: 'Oscura', nota: 'Fondo café oscuro y el color de tu local brillando encima. Descansa la vista de noche.' },
+              ].map(op => (
+                <button key={op.id} type="button" role="radio" aria-checked={cajaTema === op.id} className={cajaTema === op.id ? 'on' : ''} onClick={() => setCajaTema(op.id)}>
+                  <span className="ac2-radio" aria-hidden="true" /><span>{op.label}<small>{op.nota}</small></span>
+                </button>
+              ))}
             </div>
           </PanelTarjeta>
         )}
