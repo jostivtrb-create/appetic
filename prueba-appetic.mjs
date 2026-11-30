@@ -297,5 +297,13 @@ eq('cuadre: falta $1.000', co.cuadre(eG, rG.total).diferencia, 1000)
 eq('repartir la diferencia cuadra exacto', co.repartirDiferencia(eG, 1000).reduce((a, l) => a + l.valor, 0), 125000)
 eq('2 cajas de 24 = 48 und', co.lineasParaGuardar(eG)[0].cantidad, 48)
 
+// ── 👥 Nómina migrada: los días traídos de otro sistema ya se pagaron allá; lo pendiente sale del saldo ──
+const na = await import('./src/utils/nominaAuto.js')
+console.log('\n── Nómina migrada ──')
+const migN = Array.from({ length: 34 }, () => ({ tipo: 'nomina', cuenta: 'nominaPorPagar', trabajadorId: 'all', monto: 40000, estado: 'ok', migradoDe: 'x' }))
+eq('al migrar se debe solo lo del saldo', na.deudaNomina(migN, -200000).all, 200000)
+eq('un día nuevo suma', na.deudaNomina([...migN, { tipo: 'nomina', cuenta: 'nominaPorPagar', trabajadorId: 'all', monto: 40000, estado: 'ok' }], -240000).all, 240000)
+eq('pagando todo queda en 0', na.deudaNomina([...migN, { tipo: 'traslado', cuentaDestino: 'nominaPorPagar', trabajadorId: 'all', monto: 200000, estado: 'ok' }], 0).all, 0)
+
 console.log(f===0 ? '\n✅ TODO PASA — los dos lados cuadran\n' : `\n❌ ${f} FALLO(S)\n`)
 process.exit(f===0?0:1)

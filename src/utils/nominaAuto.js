@@ -50,13 +50,34 @@ export function diasPorCausar(local, hoy) {
 }
 
 // Lo que se le debe a cada trabajador: lo causado menos lo pagado (traslados a 'nominaPorPagar').
-export function deudaNomina(movs) {
-  const d = {}
+// `saldoNomina` (opcional) es el saldo de 'nominaPorPagar' (negativo = se debe). Lo MIGRADO de otro
+// sistema (guía «Cafetería en Appetic» F9) trae los días causados pero no los pagos, que se hicieron
+// allá: esos días cuentan como saldados, y lo que de verdad quedó debiéndose al migrar sale del saldo
+// (saldo inicial = lo que el saldo no explica con los movimientos de Appetic) y va a quien tenía lo migrado.
+export function deudaNomina(movs, saldoNomina = null) {
+  const d = {}, migrado = {}
+  let suma = 0
   for (const m of movs || []) {
     if (m.estado && m.estado !== 'ok') continue
     if (!m.trabajadorId) continue
-    if (m.tipo === 'nomina' && m.cuenta === CUENTA_NOMINA) d[m.trabajadorId] = (d[m.trabajadorId] || 0) + m.monto
-    if (m.tipo === 'traslado' && m.cuentaDestino === CUENTA_NOMINA) d[m.trabajadorId] = (d[m.trabajadorId] || 0) - m.monto
+    const causa = m.tipo === 'nomina' && m.cuenta === CUENTA_NOMINA
+    const paga = m.tipo === 'traslado' && m.cuentaDestino === CUENTA_NOMINA
+    if (!causa && !paga) continue
+    if (m.migradoDe) { if (causa) migrado[m.trabajadorId] = (migrado[m.trabajadorId] || 0) + m.monto; continue }
+    const v = causa ? m.monto : -m.monto
+    d[m.trabajadorId] = (d[m.trabajadorId] || 0) + v
+    suma += v
+  }
+  const totMig = Object.values(migrado).reduce((a, x) => a + x, 0)
+  if (saldoNomina != null && totMig > 0) {
+    const inicial = Math.max(0, -Number(saldoNomina || 0) - suma)
+    let resto = inicial
+    const ids = Object.keys(migrado)
+    ids.forEach((tid, i) => {
+      const parte = i === ids.length - 1 ? resto : Math.round(inicial * migrado[tid] / totMig)
+      resto -= parte
+      d[tid] = (d[tid] || 0) + parte
+    })
   }
   return d
 }
