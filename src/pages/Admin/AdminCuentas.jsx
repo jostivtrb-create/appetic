@@ -67,7 +67,7 @@ export default function AdminCuentas({ local, productos, demo, usuario }) {
           {vista === 'hoy' && <Dia local={local} api={api} />}
           {vista === 'mes' && <Mes local={local} api={api} demo={demo} />}
           {vista === 'saldos' && <CuentasSaldos local={local} api={api} saldos={saldos} usuario={usuario} />}
-          {vista === 'nomina' && <CuentasNomina local={local} api={api} usuario={usuario} />}
+          {vista === 'nomina' && <CuentasNomina local={local} api={api} usuario={usuario} demo={demo} />}
           {vista === 'horario' && <HorarioEditor local={local} api={api} demo={demo} usuario={usuario} />}
         </div>
       </PanelCuerpo>

@@ -4,6 +4,9 @@ import { motivoErrorCuentas } from '../../services/cuentas'
 import { jornadaDe, sumarDias, mesDe, mesAnterior, diasDelMes, nombreMes, nombreMesCorto } from '../../utils/jornada'
 import { conTope } from '../../utils/conTope'
 import { cuentasDe, cuentaEfectivo, emojiCuenta, cuentasParaPagar } from '../../utils/cuentasDinero'
+import { usaNominaAuto, deudaNomina, personaDe, CUENTA_NOMINA } from '../../utils/nominaAuto'
+import { turnosDe } from '../../services/horarioSemana'
+import { DIAS, turnoValido } from '../../utils/horarioSemana'
 
 // 👥 NÓMINA (Cuentas, guía «Cuentas del negocio» D10 + S13/S14): la lista de la gente a la que se
 // le paga (use o no la app) y cada pago con LOS DÍAS QUE CUBRE, marcados en un calendario. La app
@@ -33,9 +36,16 @@ export function rangoDias(dias) {
   return partes.length > 1 ? `${partes.slice(0, -1).join(', ')} y ${partes.at(-1)}` : partes[0]
 }
 
-export default function CuentasNomina({ local, api, usuario }) {
+export default function CuentasNomina({ local, api, usuario, demo }) {
   const [gente, setGente] = useState(null)
   const [pagos, setPagos] = useState([])
+  // 👥 Nómina automática (guía «Cafetería en Appetic» F6)
+  const auto = usaNominaAuto(local)
+  const [movsAuto, setMovsAuto] = useState([])
+  const [semana, setSemana] = useState({ personas: [] })
+  useEffect(() => auto ? api.escucharMovimientos(l => setMovsAuto(l), () => {}, { n: 800 }) : undefined, [api, auto])
+  useEffect(() => auto ? turnosDe(local.id, { demo }).escuchar(setSemana, () => {}) : undefined, [auto, local.id, demo])
+  const deudas = useMemo(() => deudaNomina(movsAuto), [movsAuto])
   const [nuevo, setNuevo] = useState('')
   const [pagando, setPagando] = useState(null)
   const [abierto, setAbierto] = useState(null)
@@ -44,7 +54,11 @@ export default function CuentasNomina({ local, api, usuario }) {
   useEffect(() => api.escucharTrabajadores(setGente, e => setError(motivoErrorCuentas(e))), [api])
   useEffect(() => api.escucharMovimientos(l => setPagos(l.filter(m => m.estado === 'ok')), () => {}, { tipo: 'nomina', n: 400 }), [api])
   const mes = mesDe(jornadaDe(Date.now(), local.horario))
-  const pagosDe = id => pagos.filter(p => p.trabajadorId === id)
+  // Con nómina automática, lo que se le PAGÓ a alguien son los traslados a «por pagar»; lo causado
+  // (costo) es la nómina. Sin ella, todo es nómina como siempre.
+  const pagosDe = id => auto
+    ? movsAuto.filter(m => m.estado === 'ok' && m.trabajadorId === id && m.tipo === 'traslado' && m.cuentaDestino === CUENTA_NOMINA)
+    : pagos.filter(p => p.trabajadorId === id)
   const activos = (gente || []).filter(t => t.activo !== false)
   const inactivos = (gente || []).filter(t => t.activo === false)
   const totalMes = pagos.filter(p => mesDe(p.jornada) === mes).reduce((s, p) => s + p.monto, 0)
@@ -66,7 +80,7 @@ export default function CuentasNomina({ local, api, usuario }) {
           <span className="cu-avatar" aria-hidden="true">{t.nombre[0]?.toUpperCase()}</span>
           <span className="cu-persona-txt">
             <b>{t.nombre}</b>
-            <small>{ult ? `Último pago: ${rangoDias(ult.dias) || ult.jornada} · ${cop(ult.monto)}` : 'Sin pagos todavía'}</small>
+            <small>{auto && deudas[t.id] > 0 ? <>Le debes <b>{cop(deudas[t.id])}</b> · </> : ''}{ult ? `Último pago: ${rangoDias(ult.dias) || ult.jornada} · ${cop(ult.monto)}` : 'Sin pagos todavía'}</small>
           </span>
           <span className="cu-persona-mes"><small>{nombreMesCorto(mes)}</small><b>{cop(esteMes)}</b></span>
         </button>
@@ -76,6 +90,7 @@ export default function CuentasNomina({ local, api, usuario }) {
             {suyos.length ? (
               <ul>{suyos.slice(0, 12).map(p => <li key={p.id}><span>{rangoDias(p.dias) || p.jornada}<small>{p.dias?.length ? ` · ${p.dias.length} ${p.dias.length === 1 ? 'día' : 'días'}` : ''}{p.concepto ? ` · ${p.concepto}` : ''}</small></span><b>{cop(p.monto)}</b></li>)}</ul>
             ) : <p className="pv-nota">Todavía no le has pagado.</p>}
+            {auto && t.activo !== false && <SueldoAuto t={t} api={api} semana={semana} />}
             <button type="button" className="pv-link" onClick={() => api.guardarTrabajador({ id: t.id, nombre: t.nombre, activo: t.activo === false })}>
               {t.activo === false ? 'Volver a activar' : 'Ya no trabaja aquí'}
             </button>
@@ -107,18 +122,45 @@ export default function CuentasNomina({ local, api, usuario }) {
       )}
 
       {pagando && (
-        <PagarNomina local={local} api={api} usuario={usuario} trabajador={pagando} pagados={pagosDe(pagando.id)} onCerrar={() => setPagando(null)} />
+        <PagarNomina local={local} api={api} usuario={usuario} trabajador={pagando} pagados={pagosDe(pagando.id)} auto={auto} debe={deudas[pagando.id] || 0} onCerrar={() => setPagando(null)} />
       )}
     </div>
   )
 }
 
-function PagarNomina({ local, api, usuario, trabajador, pagados, onCerrar }) {
+// Pago por día y quién es en el horario (solo con nómina automática).
+function SueldoAuto({ t, api, semana }) {
+  const [pago, setPago] = useState(t.pagoDia ? String(t.pagoDia) : '')
+  const [estado, setEstado] = useState('')
+  const persona = personaDe(t, semana)
+  const trabaja = persona ? DIAS.filter(d => turnoValido(persona.dias?.[d.id])).map(d => d.corto).join(' · ') : ''
+  async function guardar(cambios) {
+    setEstado('guardando')
+    try { await api.guardarTrabajador({ id: t.id, nombre: t.nombre, activo: t.activo !== false, ...cambios }); setEstado('ok') } catch { setEstado('error') }
+  }
+  return (
+    <div className="cu-sueldo">
+      <label className="cb-campo"><span>Gana por día</span>
+        <input inputMode="numeric" placeholder="$0" value={pago ? cop(numero(pago)) : ''} onChange={e => { setPago(e.target.value); setEstado('') }}
+          onBlur={() => { if (numero(pago) !== (t.pagoDia || 0)) guardar({ pagoDia: numero(pago) }) }} />
+      </label>
+      <label className="cb-campo"><span>En el horario es</span>
+        <select value={persona?.id || ''} onChange={e => guardar({ horarioId: e.target.value })}>
+          <option value="">— No está en el horario —</option>
+          {(semana?.personas || []).map(p => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+        </select>
+      </label>
+      <small className="pv-nota">{!numero(pago) ? 'Sin pago por día no se anota nada.' : !persona ? 'Ponlo en el Horario para que se anote los días que trabaja.' : `Se anota ${cop(numero(pago))} los días que trabaja: ${trabaja || 'ninguno'}.`}{estado === 'ok' ? ' ✓ Guardado' : estado === 'error' ? ' ⚠️ No se guardó' : ''}</small>
+    </div>
+  )
+}
+
+function PagarNomina({ local, api, usuario, trabajador, pagados, onCerrar, auto = false, debe = 0 }) {
   const hoy = jornadaDe(Date.now(), local.horario)
   const cuentas = cuentasDe(local)
   const [mes, setMes] = useState(mesDe(hoy))
   const [dias, setDias] = useState(() => new Set())
-  const [monto, setMonto] = useState('')
+  const [monto, setMonto] = useState(auto && debe > 0 ? String(debe) : '')
   const [cuenta, setCuenta] = useState(cuentaEfectivo(local).id)
   const [nota, setNota] = useState('')
   const [estado, setEstado] = useState('')
@@ -159,7 +201,9 @@ function PagarNomina({ local, api, usuario, trabajador, pagados, onCerrar }) {
     try {
       await conTope(api.registrarMovimiento({
         id: idPago.current,
-        tipo: 'nomina', cuenta, monto: numero(monto), concepto: nota,
+        // Con nómina automática el costo ya se anotó día a día: pagar solo saca la plata y baja la deuda.
+        ...(auto ? { tipo: 'traslado', cuenta, cuentaDestino: CUENTA_NOMINA } : { tipo: 'nomina', cuenta }),
+        monto: numero(monto), concepto: nota,
         trabajadorId: trabajador.id, trabajador: trabajador.nombre, dias: [...dias],
       }, { email: (usuario?.email || '').toLowerCase(), nombre: usuario?.displayName || '' }, local), 12000)
       onCerrar()
@@ -171,6 +215,7 @@ function PagarNomina({ local, api, usuario, trabajador, pagados, onCerrar }) {
       <div className="pv-hoja pv-detalle cu-pagar-hoja" role="dialog" aria-modal="true" aria-label={`Pagar a ${trabajador.nombre}`} onClick={e => e.stopPropagation()}>
         <button type="button" className="pv-hoja-x" aria-label="Cerrar" onClick={onCerrar}>✕</button>
         <h2>Pagar a {trabajador.nombre}</h2>
+        {auto && <p className="pv-nota">{debe > 0 ? <>Le debes <b>{cop(debe)}</b> de los días anotados.</> : 'No le debes nada de lo anotado. Si le pagas igual, queda como adelanto.'}</p>}
 
         <div className="cb-sec">
           <h3>¿Qué días le pagas?</h3>

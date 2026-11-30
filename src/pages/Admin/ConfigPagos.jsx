@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { jornadaDe } from '../../utils/jornada'
 import { TIPOS_CUENTA, cuentasDe, emojiCuenta, idCuentaNueva, linkPagoValido, usaLinkPago } from '../../utils/cuentasDinero'
 import { tiene } from '../../utils/plan'
 import { Candado } from './PlanAvisos'
@@ -23,6 +24,8 @@ export default function ConfigPagos({ local, onUpdate }) {
   const conFiado = tiene(local, 'cuentas')
   // 💹 Rentabilidad por producto (F5): al anotar un gasto se dice para qué producto fue.
   const [rentab, setRentab] = useState(local?.rentabilidad === true)
+  // 👥 Nómina automática (F6): se causa sola según el horario y el pago por día de cada trabajador.
+  const [nominaAuto, setNominaAuto] = useState(local?.nominaAuto === true)
   const conLink = usaLinkPago(local) // el link de pago viene con el Paquete Domicilios
   const [nueva, setNueva] = useState({ nombre: '', tipo: 'transferencia', llave: '' })
   const [estado, setEstado] = useState('')
@@ -32,7 +35,7 @@ export default function ConfigPagos({ local, onUpdate }) {
   const entrar = useEntrar()
   const [sel, setSel] = useState(() => cuentasDe(local)[0]?.id || 'nueva')
   const elegir = id => { setSel(id); entrar.abrir() }
-  const foto = JSON.stringify({ lista, cocina, fiado, rentab })
+  const foto = JSON.stringify({ lista, cocina, fiado, rentab, nominaAuto })
   const inicial = useRef(foto)
   const sinGuardar = foto !== inicial.current
 
@@ -60,7 +63,10 @@ export default function ConfigPagos({ local, onUpdate }) {
         ...(c.llave?.trim() ? { llave: c.llave.trim() } : {}),
         ...(c.tipo !== 'efectivo' && c.link?.trim() ? { link: c.link.trim() } : {}),
       }))
-      await onUpdate({ pagos, usaCocina: cocina, fiado: conFiado && fiado, rentabilidad: conFiado && rentab })
+      await onUpdate({ pagos, usaCocina: cocina, fiado: conFiado && fiado, rentabilidad: conFiado && rentab,
+        nominaAuto: conFiado && nominaAuto,
+        // Desde cuándo se causa: el día que se prende (no se inventa nómina hacia atrás).
+        ...(conFiado && nominaAuto && local?.nominaAuto !== true ? { nominaAutoDesde: jornadaDe(Date.now(), local?.horario) } : {}) })
       inicial.current = foto
       setEstado('ok')
     } catch { setEstado('error') }
@@ -70,7 +76,7 @@ export default function ConfigPagos({ local, onUpdate }) {
   const i = lista.findIndex(x => x.id === sel)
   const tipoDe = x => TIPOS_CUENTA.find(t => t.id === x.tipo)?.nombre || 'Otra'
   const alCliente = lista.filter(x => x.alCliente).length
-  const titulo = c ? c.nombre || 'Cuenta sin nombre' : sel === 'cocina' ? 'Cocina' : sel === 'fiado' ? 'Fiado' : sel === 'rentab' ? 'Rentabilidad por producto' : 'Nueva cuenta'
+  const titulo = c ? c.nombre || 'Cuenta sin nombre' : sel === 'cocina' ? 'Cocina' : sel === 'fiado' ? 'Fiado' : sel === 'rentab' ? 'Rentabilidad por producto' : sel === 'nomina' ? 'Nómina automática' : 'Nueva cuenta'
   const problema = sinNombre ? 'Ponle nombre a todas las cuentas.' : ningunaCliente ? 'Deja al menos una cuenta que el cliente vea al pedir.' : linkMalo ? 'Revisa los links de pago: deben empezar por https://' : ''
 
   return (
@@ -91,7 +97,8 @@ export default function ConfigPagos({ local, onUpdate }) {
           { items: [{ id: 'nueva', icono: '＋', nombre: 'Nueva cuenta', nota: 'Bold, Daviplata, Bancolombia…' }] },
           { titulo: 'Ajustes', items: [{ id: 'cocina', icono: '🍳', nombre: 'Cocina', nota: !conCocina ? 'Paquete Cocina' : cocina ? 'Usamos la pantalla de cocina' : 'Sin pantalla de cocina' },
             { id: 'fiado', icono: '🤝', nombre: 'Fiado', nota: !conFiado ? 'Paquete Contabilidad' : fiado ? 'Se puede fiar en la Caja' : 'Apagado' },
-            { id: 'rentab', icono: '💹', nombre: 'Rentabilidad por producto', nota: !conFiado ? 'Paquete Contabilidad' : rentab ? 'Los gastos se asignan a un producto' : 'Apagado' }] },
+            { id: 'rentab', icono: '💹', nombre: 'Rentabilidad por producto', nota: !conFiado ? 'Paquete Contabilidad' : rentab ? 'Los gastos se asignan a un producto' : 'Apagado' },
+            { id: 'nomina', icono: '👥', nombre: 'Nómina automática', nota: !conFiado ? 'Paquete Contabilidad' : nominaAuto ? 'Se anota sola según el horario' : 'Apagado' }] },
         ]} />
       }>
         {c && (
@@ -190,6 +197,17 @@ export default function ConfigPagos({ local, onUpdate }) {
               {!conFiado ? <Candado local={local} funcion="cuentas" compacto /> : (
                 <PanelSwitch titulo="Asignar los gastos a un producto" checked={rentab} onChange={v => { setRentab(v); setEstado('') }}
                   texto="Al anotar un gasto en la Caja eliges para qué producto fue (o «Varios», o repartirlo entre varios). En Cuentas › Mes ves lo vendido de cada producto menos lo que se compró para él." />
+              )}
+            </div>
+          </PanelTarjeta>
+        )}
+
+        {sel === 'nomina' && (
+          <PanelTarjeta icono="👥" titulo="Nómina automática" sub="Que el sueldo de cada día se anote solo.">
+            <div className="pp-sub">
+              {!conFiado ? <Candado local={local} funcion="cuentas" compacto /> : (
+                <PanelSwitch titulo="Anotar la nómina sola cada día" checked={nominaAuto} onChange={v => { setNominaAuto(v); setEstado('') }}
+                  texto="En Cuentas › Nómina le pones a cada persona cuánto gana por día. Cada madrugada se anota lo de ayer a quien el Horario dice que trabajó: cuenta como costo de ese día y queda «le debes $X». Cuando le pagas, sale de la caja y baja lo que le debes." />
               )}
             </div>
           </PanelTarjeta>

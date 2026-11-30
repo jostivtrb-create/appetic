@@ -235,8 +235,8 @@ function firestoreApi(localId) {
     escucharTrabajadores(cb, onError) {
       return onSnapshot(query(col('trabajadores'), orderBy('nombre')), s => cb(s.docs.map(d => ({ id: d.id, ...d.data() }))), onError)
     },
-    async guardarTrabajador({ id, nombre, activo = true }) {
-      const datos = { nombre: nombre.trim(), activo }
+    async guardarTrabajador({ id, nombre, activo = true, pagoDia, horarioId }) {
+      const datos = { nombre: nombre.trim(), activo, ...(pagoDia !== undefined ? { pagoDia: Math.max(0, Math.round(Number(pagoDia) || 0)) } : {}), ...(horarioId !== undefined ? { horarioId: horarioId || '' } : {}) }
       if (id) await updateDoc(doc(col('trabajadores'), id), datos)
       else await setDoc(doc(col('trabajadores')), { ...datos, creadoEn: serverTimestamp() })
     },
@@ -385,9 +385,10 @@ function demoApi(localId) {
     escucharTrabajadores(cb) {
       return suscribir(st => [[...st.trabajadores].sort((a, b) => a.nombre.localeCompare(b.nombre))], cb)
     },
-    async guardarTrabajador({ id, nombre, activo = true }) {
+    async guardarTrabajador({ id, nombre, activo = true, pagoDia, horarioId }) {
       const st = leer()
-      if (id) st.trabajadores = st.trabajadores.map(t => t.id === id ? { ...t, nombre: nombre.trim(), activo } : t)
+      const extra = { ...(pagoDia !== undefined ? { pagoDia: Math.max(0, Math.round(Number(pagoDia) || 0)) } : {}), ...(horarioId !== undefined ? { horarioId: horarioId || '' } : {}) }
+      if (id) st.trabajadores = st.trabajadores.map(t => t.id === id ? { ...t, nombre: nombre.trim(), activo, ...extra } : t)
       else st.trabajadores.push({ id: nuevoId(), nombre: nombre.trim(), activo, creadoEn: Date.now() })
       escribir(st)
     },

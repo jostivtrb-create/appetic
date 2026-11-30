@@ -175,3 +175,8 @@
 .cu-rentab td small { color: var(--text-soft); font-weight: 500; }
 .cu-rentab td.neg b { color: var(--danger, #C0392B); }
 @media (max-width: 480px) { .cu-rentab table { font-size: 13px; } .cu-rentab td, .cu-rentab th { padding: 6px 4px; } }
+
+/* 👥 Nómina automática (F6) */
+.cu-sueldo { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px 12px; padding: 10px 0; border-top: 1px dashed var(--border); margin-top: 8px; }
+.cu-sueldo small { grid-column: 1 / -1; }
+.cu-sueldo select, .cu-sueldo input { width: 100%; }

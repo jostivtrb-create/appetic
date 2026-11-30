@@ -66,6 +66,8 @@ export const MIRADOR_LOCAL = {
   usaCocina: false,
   fiado: true,          // 🤝 hoy fían (Deuda) y reciben abonos
   rentabilidad: true,   // 💹 cada compra dice para qué producto
+  nominaAuto: true,     // 👥 la nómina diaria se anota sola según el horario
+  nominaAutoDesde: '2026-12-01',
   menuVersion: 1,
 }
 
