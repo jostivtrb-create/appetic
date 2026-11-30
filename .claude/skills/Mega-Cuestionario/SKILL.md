@@ -95,10 +95,16 @@ mencionó, proyectos suyos parecidos, el stack que suele usar.
 opciones marcables con su explicación · **"🤷 No sé / decide tú"** · **"✏️ Otro"** ·
 **campo de observaciones** · y una línea gris diciendo **por qué** la preguntas.
 
-**Sección "💡 Cosas que quizá no pensaste"**: arriba, separada de las preguntas, con Sí / No /
-Quizá **y campo de observaciones** por ítem — un "sí, pero solo si…" vale más que el Sí pelado, y
-sin dónde escribirlo se pierde. Ahí van riesgos, cosas que se van a romper y funciones que faltan y
-él no mencionó. Si no tienes nada **real** que aportar, va vacía — no la rellenes por tenerla.
+**Sección "💡 Cosas que quizá no pensaste"**: arriba, separada de las preguntas, **y campo de
+observaciones** por ítem — un "sí, pero solo si…" vale más que el Sí pelado, y sin dónde escribirlo
+se pierde. Ahí van riesgos, cosas que se van a romper y funciones que faltan y él no mencionó. Si no
+tienes nada **real** que aportar, va vacía — no la rellenes por tenerla.
+
+> **Las respuestas de cada idea son TUYAS, no un Sí/No de trámite.** Cada sugerencia lleva su campo
+> `r` con respuestas **concretas y con consecuencia** (p. ej. para "las reglas están abiertas":
+> *"No importa, es privada" / "Ponle una clave" / "Que no escriba directo"*). Un 👍/👎/🤔 idéntico en
+> todas no decide nada — es el relleno de la Ley 2 disfrazado. El respaldo genérico (omitir `r`)
+> solo vale cuando la idea es de verdad un sí/no limpio.
 
 ### Paso 3 · Entrega el HTML
 
@@ -113,10 +119,11 @@ deja al usuario esperando un archivo que nunca le llega:
   xdg-open "<proyecto>/.mega-cuestionario/Cuestionario-N-<Nombre>.html"   # macOS: open
   ```
 - **En la nube** (Claude Code web/móvil, GitHub Action, contenedor sin pantalla): **`xdg-open` no
-  existe y no hay navegador**. Mándale el archivo con la herramienta de entrega de archivos que
-  tengas (`SendUserFile` con `display:"render"`, o la que ofrezca el entorno) para que se abra en
-  su pantalla. Si no tienes ninguna, **publícalo** con la herramienta de artefactos y pásale el
-  enlace. Nunca te quedes solo con la ruta del archivo: en la nube esa ruta no la puede abrir.
+  existe y no hay navegador**. **Publícalo con la herramienta de artefactos y pásale el enlace** —
+  así se abre como página de verdad en el celular. (Probado: mandarlo con `SendUserFile` llega como
+  un archivo suelto —un "puntico"— que no se abre; el enlace publicado sí.) Si no tienes artefactos,
+  recién ahí usa `SendUserFile` con `display:"render"`. Nunca te quedes solo con la ruta del
+  archivo: en la nube esa ruta no la puede abrir.
 
 Cómo saber dónde estás, sin preguntarle: si el proyecto se clonó en un contenedor efímero, o
 `xdg-open`/`open` no existen (`command -v xdg-open`), estás en la nube.

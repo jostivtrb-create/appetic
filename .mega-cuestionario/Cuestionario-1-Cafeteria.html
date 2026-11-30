@@ -16,7 +16,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mega-Cuestionario · Ronda 1 · Cafetería a Appetic</title>
+<title>Cafetería a Appetic</title>
 <style>
   :root{
     --bg:#0e0f13; --panel:#161821; --panel-2:#1d2030; --line:#2a2e40;
@@ -179,17 +179,23 @@ const CERRADO = [];
 
 const SUGERENCIAS = [
   { t:"La plata de la cafetería hoy está enredada con Infiniity",
-    d:"Las ventas, el cierre semanal del miércoles, el reparto 4×12,5 %, los préstamos al local, la nómina «All In», la cuenta «Registro de Compras» y las cuentas de coordinador de Camilo y tuya son de TODOS los negocios a la vez. Separar la caja es fácil; separar la plata es lo titánico." },
+    d:"Las ventas, el cierre semanal del miércoles, el reparto 4×12,5 %, los préstamos al local, la nómina «All In», la cuenta «Registro de Compras» y las cuentas de coordinador de Camilo y tuya son de TODOS los negocios a la vez. Separar la caja es fácil; separar la plata es lo titánico." ,
+    r:["Sí, hay que desenredarla toda","Solo lo de la cafetería; las cuentas de coordinador siguen en Infiniity","No me preocupa, lo vemos después"] },
   { t:"Los fiados son por persona en todo Infiniity",
-    d:"Si alguien le debe a la cafetería y también a Perros o a Infiniity, hoy es UNA sola cuenta. Al mudarse, la deuda de la cafetería tiene que partirse y quedar solo en Appetic." },
+    d:"Si alguien le debe a la cafetería y también a Perros o a Infiniity, hoy es UNA sola cuenta. Al mudarse, la deuda de la cafetería tiene que partirse y quedar solo en Appetic." ,
+    r:["Partir la deuda: lo de la cafetería pasa a Appetic","Que los fiados viejos se cobren en Infiniity y en Appetic arranquen de cero","Ya no se fía en la cafetería"] },
   { t:"Appetic no funciona sin internet (lo descartaron a propósito)",
-    d:"El POS de Infiniity sí guarda ventas sin señal. Si en el Mirador se cae el internet seguido, perder eso duele. Se puede agregar solo para la Caja." },
+    d:"El POS de Infiniity sí guarda ventas sin señal. Si en el Mirador se cae el internet seguido, perder eso duele. Se puede agregar solo para la Caja." ,
+    r:["Sí se cae, la Caja tiene que vender sin señal","Casi nunca se cae, no hace falta","No sé, lo pruebo allá"] },
   { t:"En Appetic la seguridad es de verdad",
-    d:"En Infiniity las reglas de Firebase están abiertas y todo se controla en pantalla. En Appetic cada persona necesita su rol (dueño, cajero…). Es una ganancia, pero hay que dar de alta a Gabriel, Camilo, Jonathan, etc." },
+    d:"En Infiniity las reglas de Firebase están abiertas y todo se controla en pantalla. En Appetic cada persona necesita su rol (dueño, cajero…). Es una ganancia, pero hay que dar de alta a Gabriel, Camilo, Jonathan, etc." ,
+    r:["Bien, dales su rol a cada uno","Que entren todos como dueños por ahora"] },
   { t:"AS (el asistente de Camilo) y /Registrar_Material escriben las compras del Mirador en Infiniity",
-    d:"Si la cafetería se va, esas herramientas tienen que apuntar a Appetic o dejar de registrar compras del Mirador." },
+    d:"Si la cafetería se va, esas herramientas tienen que apuntar a Appetic o dejar de registrar compras del Mirador." ,
+    r:["Que apunten a Appetic","Camilo registra las compras desde Appetic a mano","Lo vemos después del cambio"] },
   { t:"Correr las dos en paralelo unos días antes de apagar la vieja",
-    d:"Vender en Appetic y comparar contra Infiniity una semana evita descubrir un descuadre en el primer cierre." }
+    d:"Vender en Appetic y comparar contra Infiniity una semana evita descubrir un descuadre en el primer cierre." ,
+    r:["Sí, una semana en paralelo","No, cambio de un día para otro","Paralelo solo en la Caja"] }
 ];
 
 const PREGUNTAS = [
@@ -295,8 +301,8 @@ if(SUGERENCIAS.length){
       <div class="idea-t">${s.t}</div>
       ${s.d?`<div class="idea-d">${s.d}</div>`:''}
       <div class="mini">
-        ${["👍 Sí, inclúyelo","👎 No","🤔 Quizá más adelante"].map(v=>
-          `<label><input type="radio" name="s${n}" value="${v}">${v}</label>`).join('')}
+        ${(s.r || ["👍 Sí, inclúyelo","👎 No","🤔 Quizá más adelante"]).map(v=>
+          `<label><input type="radio" name="s${n}" value="${v.replace(/"/g,'&quot;')}">${v}</label>`).join('')}
       </div>
       <div class="obs"><span>OBSERVACIONES</span><textarea id="sobs${n}" data-n="${n}" placeholder="Matices, condiciones, o por qué no (opcional)"></textarea></div>
     </div>`;

@@ -181,8 +181,11 @@ const CERRADO = [
 ];
 
 // Cosas que el usuario no mencionó y conviene que sepa. Vacío [] si no hay nada REAL que aportar.
+// `r` son las respuestas de ESA idea: hazlas concretas, no el genérico Sí/No. Si omites `r`,
+// cae al respaldo 👍 Sí / 👎 No / 🤔 Quizá — úsalo solo cuando de verdad la idea sea un sí/no.
 const SUGERENCIAS = [
-  // { t:"Título corto de la idea o del riesgo", d:"Por qué lo menciono, en una línea" },
+  // { t:"Título corto de la idea o del riesgo", d:"Por qué lo menciono, en una línea",
+  //   r:["Lo que implica elegir A","La alternativa B","Una tercera salida concreta"] },
 ];
 
 // Las preguntas. tipo: "unica" | "multiple" | "texto".
@@ -237,8 +240,8 @@ if(SUGERENCIAS.length){
       <div class="idea-t">${s.t}</div>
       ${s.d?`<div class="idea-d">${s.d}</div>`:''}
       <div class="mini">
-        ${["👍 Sí, inclúyelo","👎 No","🤔 Quizá más adelante"].map(v=>
-          `<label><input type="radio" name="s${n}" value="${v}">${v}</label>`).join('')}
+        ${(s.r || ["👍 Sí, inclúyelo","👎 No","🤔 Quizá más adelante"]).map(v=>
+          `<label><input type="radio" name="s${n}" value="${v.replace(/"/g,'&quot;')}">${v}</label>`).join('')}
       </div>
       <div class="obs"><span>OBSERVACIONES</span><textarea id="sobs${n}" data-n="${n}" placeholder="Matices, condiciones, o por qué no (opcional)"></textarea></div>
     </div>`;
