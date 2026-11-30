@@ -127,7 +127,7 @@ export default function AdminCaja({ local, productos, demo, usuario, esAdmin }) 
         <CajaVender local={localVenta} productos={productosVenta} api={api} cuentasApi={cuentasApi} demo={demo} usuario={usuario} porCobrar={porCobrar} impresora={impresora} />
       )}
       {vista === 'ventas' && <CajaVentas local={local} cuentasApi={cuentasApi} usuario={usuario} esAdmin={esAdmin} impresora={impresora} />}
-      {vista === 'gastos' && <CajaGastos local={local} cuentasApi={cuentasApi} usuario={usuario} esAdmin={esAdmin} demo={demo} />}
+      {vista === 'gastos' && <CajaGastos local={local} productos={productos} cuentasApi={cuentasApi} usuario={usuario} esAdmin={esAdmin} demo={demo} />}
       {fiados && <FiadosCaja local={local} cuentasApi={cuentasApi} usuario={usuario} onCerrar={() => setFiados(false)} />}
       {contando && <ContarCaja local={local} cuentasApi={cuentasApi} usuario={usuario} esAdmin={esAdmin} onCerrar={() => setContando(false)} />}
     </div>

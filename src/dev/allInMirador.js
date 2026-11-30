@@ -65,6 +65,7 @@ export const MIRADOR_LOCAL = {
   enBuscador: false,
   usaCocina: false,
   fiado: true,          // 🤝 hoy fían (Deuda) y reciben abonos
+  rentabilidad: true,   // 💹 cada compra dice para qué producto
   menuVersion: 1,
 }
 

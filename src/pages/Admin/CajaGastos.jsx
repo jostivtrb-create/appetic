@@ -16,7 +16,14 @@ import { UNIDADES, aBase, cantidadTxt } from '../../utils/inventario'
 // eliminando con motivo (queda tachado, con quién y por qué); el cajero solo los de hoy.
 const numero = t => Number(String(t).replace(/\D/g, '')) || 0
 
-export default function CajaGastos({ local, cuentasApi, usuario, esAdmin, demo }) {
+import { usaRentabilidad, destinoGasto } from '../../utils/rentabilidad'
+
+export default function CajaGastos({ local, productos = [], cuentasApi, usuario, esAdmin, demo }) {
+  // 💹 ¿Para qué producto? (guía «Cafetería en Appetic» D19 · F5): solo si el local lo prendió.
+  const conDestino = usaRentabilidad(local)
+  const [destino, setDestino] = useState('')
+  const [repartir, setRepartir] = useState([])
+  const productosOrden = useMemo(() => [...productos].sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '')), [productos])
   // 📦 Compra de insumos (guía «Mejoras frente a Loggro» D7): el mismo gasto suma al inventario.
   const conInventario = tiene(local, 'inventario')
   const inv = useMemo(() => (conInventario ? inventarioDe(local.id, { demo }) : null), [conInventario, local.id, demo])
@@ -57,7 +64,7 @@ export default function CajaGastos({ local, cuentasApi, usuario, esAdmin, demo }
     if (!idGasto.current) idGasto.current = cuentasApi.nuevoIdMovimiento()
     setEstado('guardando'); setError('')
     try {
-      await conTope(cuentasApi.registrarMovimiento({ id: idGasto.current, tipo: 'gasto', concepto, monto: numero(valor), cuenta }, por, local), 12000)
+      await conTope(cuentasApi.registrarMovimiento({ id: idGasto.current, tipo: 'gasto', concepto, monto: numero(valor), cuenta, ...(conDestino ? destinoGasto(destino, repartir, productos) : {}) }, por, local), 12000)
       if (compra && insumoCompra) {
         try { await conTope(inv.registrarCompra({ insumoId: insumoCompra.id, cantidad: cantCompra, monto: numero(valor), por, idMov: `compra-${idGasto.current}` }), 12000) }
         catch (err2) { setError(`El gasto quedó, pero no entró al inventario: ${motivoErrorInventario(err2)}`); return }
@@ -107,7 +114,26 @@ export default function CajaGastos({ local, cuentasApi, usuario, esAdmin, demo }
             )}
           </div>
         )}
-        <button className="pv-cobrar" disabled={!concepto.trim() || !numero(valor) || compraIncompleta || estado === 'guardando'}>
+        {conDestino && (
+          <div className="pv-gasto-compra">
+            <select value={destino} onChange={e => { idGasto.current = null; setDestino(e.target.value) }} aria-label="Para qué producto es">
+              <option value="">💹 ¿Para qué producto? (sin asignar)</option>
+              <option value="varios">Varios (gas, hielo, aseo…)</option>
+              <option value="__repartir">Repartir entre varios productos</option>
+              {productosOrden.map(p => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+            </select>
+            {destino === '__repartir' && (
+              <div className="pv-gasto-repartir">
+                {productosOrden.map(p => (
+                  <label key={p.id} className="inv-check"><input type="checkbox" checked={repartir.includes(p.id)}
+                    onChange={e => { idGasto.current = null; setRepartir(r => e.target.checked ? [...r, p.id] : r.filter(x => x !== p.id)) }} /> {p.nombre}</label>
+                ))}
+                {repartir.length > 0 && numero(valor) > 0 && <small>{cop(Math.floor(numero(valor) / repartir.length))} a cada uno</small>}
+              </div>
+            )}
+          </div>
+        )}
+        <button className="pv-cobrar" disabled={!concepto.trim() || !numero(valor) || compraIncompleta || (conDestino && destino === '__repartir' && !repartir.length) || estado === 'guardando'}>
           {estado === 'guardando' ? 'Anotando…' : `Anotar gasto${numero(valor) ? ` · ${cop(numero(valor))}` : ''}`}
         </button>
         {ok && <p className="pv-ok" role="status">{ok}</p>}

@@ -410,3 +410,6 @@
 .fi-abono { display: grid; gap: 10px; }
 .fi-abono h3 { font-size: 17px; font-weight: 900; }
 .fi-sub { font-size: 13px; font-weight: 700; color: var(--text-soft); }
+.pv-gasto-repartir { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 12px; margin-top: 8px; max-height: 220px; overflow-y: auto; }
+.pv-gasto-repartir small { grid-column: 1 / -1; color: var(--text-soft); font-weight: 700; }
+.pv-gasto-compra select { width: 100%; }

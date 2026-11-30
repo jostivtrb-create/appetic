@@ -117,6 +117,9 @@ export function armarMovimiento(datos, por, local) {
     ...(esPrivado(datos) ? { enPrivado: true } : {}),
     cuenta: datos.cuenta, ...(datos.cuentaDestino ? { cuentaDestino: datos.cuentaDestino } : {}),
     monto, concepto: (datos.concepto || '').trim(),
+    // 💹 Para qué producto fue (F5): uno, «varios» o repartido.
+    ...(datos.destino ? { destino: String(datos.destino), ...(datos.destinoNombre ? { destinoNombre: String(datos.destinoNombre) } : {}) } : {}),
+    ...(datos.destinos?.length ? { destinos: datos.destinos.map(d => ({ id: String(d.id), nombre: String(d.nombre || '') })) } : {}),
     ...(datos.cliente?.id ? { cliente: { id: datos.cliente.id, nombre: datos.cliente.nombre } } : {}),
     ...(datos.trabajadorId ? { trabajadorId: datos.trabajadorId, trabajador: datos.trabajador || '' } : {}),
     ...(datos.dias?.length ? { dias: [...datos.dias].sort() } : {}),

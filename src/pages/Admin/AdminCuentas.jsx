@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { usaRentabilidad, rentabilidadPorProducto } from '../../utils/rentabilidad'
 import { cuentasNegocioDe } from '../../services/cuentas'
 import { sembrarSiVacio } from '../../services/cuentasEjemplo'
 import { estadisticasEntre } from '../../services/stats'
@@ -334,6 +335,8 @@ function Mes({ local, api, demo }) {
             </section>
           </div>
 
+          {usaRentabilidad(local) && <RentabilidadMes api={api} mes={mes} />}
+
           <section className="pv-card cu-bajar">
             <div>
               <h3>⬇️ Descargar {nombreMes(mes)}</h3>
@@ -358,5 +361,47 @@ function Mes({ local, api, demo }) {
         </>
       )}
     </div>
+  )
+}
+
+// 💹 Rentabilidad por producto del mes (guía «Cafetería en Appetic» D19 · F5): lo vendido de cada
+// producto menos las compras asignadas a él. «Varios» aparte.
+function RentabilidadMes({ api, mes }) {
+  const [r, setR] = useState(null)
+  useEffect(() => {
+    let vivo = true
+    setR(null)
+    const desde = `${mes}-01`, hasta = `${mes}-31`
+    Promise.all([api.ventasEntre(desde, hasta), api.movimientosEntre(desde, hasta)])
+      .then(([v, m]) => { if (vivo) setR(rentabilidadPorProducto(v, m)) })
+      .catch(() => { if (vivo) setR('error') })
+    return () => { vivo = false }
+  }, [api, mes])
+  return (
+    <section className="pv-card cu-rentab">
+      <h3>💹 Cuánto deja cada producto</h3>
+      {r === null ? <p className="pv-vacio">Calculando…</p> : r === 'error' ? <p className="pv-vacio">No se pudo cargar. Revisa el internet.</p> : !r.productos.length ? (
+        <p className="pv-vacio">Aún no hay ventas ni compras asignadas este mes.</p>
+      ) : (
+        <>
+          <div className="cu-rentab-tabla">
+            <table>
+              <thead><tr><th>Producto</th><th>Vendido</th><th>Compras</th><th>Te deja</th></tr></thead>
+              <tbody>
+                {r.productos.map(p => (
+                  <tr key={p.id}>
+                    <td>{p.nombre}<small> · {p.n}</small></td>
+                    <td>{cop(p.vendido)}</td>
+                    <td>{p.costo ? cop(p.costo) : '—'}</td>
+                    <td className={p.ganancia < 0 ? 'neg' : ''}><b>{cop(p.ganancia)}</b></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="pv-nota">Varios (gas, hielo, aseo…): <b>{cop(r.varios)}</b> · Queda en total: <b>{cop(r.ganancia)}</b>. Los gastos sin asignar no entran aquí.</p>
+        </>
+      )}
+    </section>
   )
 }
