@@ -5,7 +5,7 @@
 
 - **Tarea:** Sacar la cafetería (Mirador el Monumento / «All In · Café Bar Mirador», antes La Catrina) de Registro-Infiniity y montarla en Appetic, autosuficiente, sin perder funciones y llevando el diseño de su caja sin romper lo genérico de Appetic.
 - **Inicio:** 30 de noviembre de 2026
-- **Estado:** 🟢 En producción (`main`, 30-nov) con los datos migrados · faltan: semana en paralelo e Infiniity de solo consulta
+- **Estado:** 🟢 En producción (`main`, 30-nov) con los datos migrados · falta: la semana en paralelo (comparar el primer cierre)
 - **Proyecto:** `appetic` (destino) · `Registro-Infiniity` (origen)
 
 ---
@@ -142,7 +142,7 @@ Cada fase se construye en la rama `claude/happy-mccarthy-7kkjsb`, con `npm run b
 - [x] **F8 · Reglas de Firestore** (desplegadas el 30-nov) para todo lo nuevo + despliegue (con permiso).
 - [x] **F9 · Migración completa** (aplicada el 30-nov) — script desde el PC (o con llaves): platos, insumos, recetas, infografías, existencias, ventas, compras, fiados partidos, préstamos, nómina y semanas cerradas. Verificación: saldos e inventario de Appetic = Infiniity el día del corte.
 - [ ] **F10 · Semana en paralelo** — se vende solo en Appetic; al cierre se compara con Infiniity.
-- [ ] **F11 · Infiniity de solo consulta** — POS y compras del Mirador sin escribir; sacar Mirador de `cierreSemanalAutomatico` y `causarNominaMirador`; AS/Registrar_Material sin Mirador. Luego, borrar.
+- [x] **F11 · Infiniity de solo consulta** (30-nov, a pedido de Stiven, antes de la semana en paralelo) — POS y compras del Mirador sin escribir; sacar Mirador de `cierreSemanalAutomatico` y `causarNominaMirador`; AS/Registrar_Material sin Mirador. Luego, borrar.
 
 ---
 
@@ -177,3 +177,4 @@ Cada fase se construye en la rama `claude/happy-mccarthy-7kkjsb`, con `npm run b
 - **Problema:** un préstamo de socio estaba en su cuenta personal, no en la de socio: ahora se empareja por nombre.
 - **Bloqueo:** la llave de servicio de Appetic no puede desplegar reglas (403 en firebaserules). Falta darle el rol «Administrador de reglas de Firebase» en IAM, o desplegarlas desde el PC.
 - **30-nov-2026** — Stiven le dio a la cuenta de servicio de Appetic el rol «Administrador de reglas de Firebase»; reglas desplegadas (`firestore.rules`). Llaves borradas de la sesión.
+- **30-nov-2026** — F11 hecho en Registro-Infiniity (`c6fe1c3`, en `main` con permiso): bandera `MIRADOR_EN_APPETIC` en `app/src/config/catrina.js`; todas las escrituras de `catrinaAcciones`/`catrinaCuentas` llaman `soloConsulta()` y fallan con el aviso; el POS muestra «La caja se mudó a Appetic» con el link; el panel queda con Resumen, Rentabilidad y Mis cuentas (sin Menú ni Insumos); Compras ya no ofrece ni guarda Mirador; AS (`compra.mjs`) lo rechaza. Datos (`catrina_config/ajustes`): `nominaDiaria.activa = false` (la de `causarNominaMirador` ya no causa: así no queda doble con la de Appetic) y `prestamos = []` (el cierre de Infiniity ya no abona; copia en `prestamosEnAppetic`). No hizo falta desplegar functions. *Queda en los libros de Infiniity:* los saldos viejos de las cuentas de Mirador (Efectivo/Nequi Mirador, etc.); la plata real ya está contada en Appetic.
