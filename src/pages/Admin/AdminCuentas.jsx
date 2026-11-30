@@ -14,6 +14,8 @@ import { coloresComanda } from './comandaUtils'
 import { descargarExcel, descargarPdf, descargarParaFacturar } from './exportarMes'
 import CuentasSaldos from './CuentasSaldos'
 import CuentasNomina from './CuentasNomina'
+import CuentasSocios from './CuentasSocios'
+import { usaSocios } from '../../utils/socios'
 import { HorarioEditor } from './Horario'
 import { PanelHero, PanelCuerpo, PanelLado, useEntrar } from './PanelPagina'
 import './Cobro.css'
@@ -40,7 +42,7 @@ const VISTAS = [
 ]
 const ganancia = r => (r?.ventas || 0) - (r?.gastos || 0) - (r?.nomina || 0)
 
-export default function AdminCuentas({ local, productos, demo, usuario }) {
+export default function AdminCuentas({ local, productos, demo, usuario, onUpdate }) {
   const api = useMemo(() => cuentasNegocioDe(local.id, { demo }), [local.id, demo])
   useMemo(() => { if (demo) sembrarSiVacio(api, local, productos) }, [demo, api]) // eslint-disable-line react-hooks/exhaustive-deps
   const [vista, setVista] = useState('hoy')
@@ -51,7 +53,9 @@ export default function AdminCuentas({ local, productos, demo, usuario }) {
 
   const entrar = useEntrar()
   const elegir = id => { setVista(id); entrar.abrir() }
-  const actual = VISTAS.find(v => v.id === vista)
+  // 🤝 Socios (F7): una parte más de Cuentas, solo si el local la prendió.
+  const vistas = usaSocios(local) ? [...VISTAS, { id: 'socios', ico: '🤝', label: 'Socios', nota: 'Reparto, cierres y préstamos' }] : VISTAS
+  const actual = vistas.find(v => v.id === vista) || vistas[0]
 
   return (
     <div className={`pv cu cu2${entrar.abierto ? ' pp-dentro' : ''}`} style={coloresComanda(local).vars}>
@@ -61,13 +65,14 @@ export default function AdminCuentas({ local, productos, demo, usuario }) {
       ]} />
 
       <PanelCuerpo entrar={entrar} titulo={actual.label} lado={
-        <PanelLado icono="📊" titulo="Cuentas" sel={vista} onSel={elegir} grupos={[{ items: VISTAS.map(v => ({ id: v.id, icono: v.ico, nombre: v.label, nota: v.nota })) }]} />
+        <PanelLado icono="📊" titulo="Cuentas" sel={vista} onSel={elegir} grupos={[{ items: vistas.map(v => ({ id: v.id, icono: v.ico, nombre: v.label, nota: v.nota })) }]} />
       }>
         <div className="cu2-trabajo">
           {vista === 'hoy' && <Dia local={local} api={api} />}
           {vista === 'mes' && <Mes local={local} api={api} demo={demo} />}
           {vista === 'saldos' && <CuentasSaldos local={local} api={api} saldos={saldos} usuario={usuario} />}
           {vista === 'nomina' && <CuentasNomina local={local} api={api} usuario={usuario} demo={demo} />}
+          {vista === 'socios' && usaSocios(local) && <CuentasSocios local={local} api={api} saldos={saldos} usuario={usuario} demo={demo} onUpdate={onUpdate} />}
           {vista === 'horario' && <HorarioEditor local={local} api={api} demo={demo} usuario={usuario} />}
         </div>
       </PanelCuerpo>

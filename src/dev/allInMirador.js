@@ -68,6 +68,18 @@ export const MIRADOR_LOCAL = {
   rentabilidad: true,   // 💹 cada compra dice para qué producto
   nominaAuto: true,     // 👥 la nómina diaria se anota sola según el horario
   nominaAutoDesde: '2026-12-01',
+  // 🤝 Los 4 socios al 12,5 % (el otro 50 % queda en el negocio), cierre los miércoles de madrugada.
+  //    Los préstamos y lo ya abonado llegan con la migración (catrina_config/ajustes.prestamos).
+  socios: {
+    activo: true, desde: '2026-11-25', diaCierre: 'mie', reserva: 500000, bloque: 100000,
+    personas: [
+      { id: 'stiven', nombre: 'Stiven', email: 'jostivtrb@gmail.com', pct: 12.5 },
+      { id: 'camilo', nombre: 'Camilo', email: 'camilomoreno0426@gmail.com', pct: 12.5 },
+      { id: 'gabriel', nombre: 'Gabriel', email: 'gabrielandrescv25@gmail.com', pct: 12.5 },
+      { id: 'jonathan', nombre: 'Jonathan', email: 'todypan777@gmail.com', pct: 12.5 },
+    ],
+    prestamos: [],
+  },
   menuVersion: 1,
 }
 

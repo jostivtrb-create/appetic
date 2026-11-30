@@ -180,3 +180,43 @@
 .cu-sueldo { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px 12px; padding: 10px 0; border-top: 1px dashed var(--border); margin-top: 8px; }
 .cu-sueldo small { grid-column: 1 / -1; }
 .cu-sueldo select, .cu-sueldo input { width: 100%; }
+
+/* 🤝 Socios (F7) */
+.so { display: grid; gap: 12px; }
+.so h3 { font-size: 16px; font-weight: 900; }
+.so h4 { font-size: 13px; font-weight: 800; color: var(--text-soft); margin-top: 6px; }
+.so-mia { display: grid; gap: 2px; }
+.so-mia small { font-size: 12px; font-weight: 700; color: var(--text-soft); }
+.so-mia > b { font-size: 30px; font-weight: 900; color: var(--acc); font-variant-numeric: tabular-nums; }
+.so-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.so-plegable { width: 100%; background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+.so-semana { display: grid; gap: 8px; }
+.so-cifras { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.so-cifras div { padding: 10px; border-radius: 12px; background: var(--surface-2); display: grid; gap: 2px; }
+.so-cifras small { font-size: 12px; color: var(--text-soft); font-weight: 700; }
+.so-cifras b { font-size: 16px; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.so-cifras .neg b, .so b.neg { color: var(--danger, #C0392B); }
+.so b.ok { color: #1B7A43; }
+.so-lista { list-style: none; padding: 0; margin: 0; display: grid; }
+.so-lista li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); }
+.so-lista li > span { flex: 1; min-width: 0; font-weight: 700; }
+.so-lista small { color: var(--text-soft); font-weight: 500; }
+.so-lista b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.so-negocio { color: var(--text-soft); }
+.so-cerradas { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 8px; }
+.so-cerradas li { padding: 10px; border-radius: 12px; background: var(--surface-2); display: grid; gap: 3px; }
+.so-cerradas li div { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.so-cerradas small { color: var(--text-soft); }
+.so-ajustes { display: grid; gap: 8px; }
+.so-fila { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 84px 36px; gap: 6px; align-items: center; }
+.so-fila input, .so-fila select { width: 100%; min-height: 40px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 15px; }
+.so-pct { display: flex; align-items: center; gap: 4px; }
+.so-orden { display: flex; gap: 2px; }
+.so-orden button { width: 30px; height: 34px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); cursor: pointer; }
+.so-ajustes .so-fila:has(.so-orden) { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr) minmax(0, 1fr) auto; }
+.so-dos { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+.so-botones { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+@media (max-width: 560px) {
+  .so-fila, .so-ajustes .so-fila:has(.so-orden) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .so-cifras b { font-size: 14px; }
+}

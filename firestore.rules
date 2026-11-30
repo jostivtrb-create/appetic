@@ -365,6 +365,13 @@ service cloud.firestore {
         allow delete: if esSuperadmin() && esLocalDemo(localId);   // «Reiniciar demo»
       }
 
+      // 🤝 Semanas cerradas de los socios (guía «Cafetería en Appetic» F7): las escribe SOLO el servidor
+      // (/api/tareas-diarias con firebase-admin). Los dueños las leen.
+      match /cierres/{cierreId} {
+        allow read: if puedeAdministrar(localId);
+        allow write: if false;
+      }
+
       // 🤝 Lo que debe cada cliente (guía «Cafetería en Appetic» F4): lo mueven las ventas fiadas y los
       // abonos, en el mismo lote. Dueño y cajero lo ven (para fiar y cobrar); nadie lo borra.
       match /fiados/{clienteId} {

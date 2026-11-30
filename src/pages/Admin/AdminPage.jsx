@@ -523,7 +523,7 @@ export default function AdminPage() {
           : seccion === 'mesero' ? <AdminMesero key={local.id} local={local} productos={productos} demo={demo} usuario={usuario} esAdmin={esAdmin} />
           : seccion === 'cocina' ? <AdminComandas key={local.id} local={local} demo={demo} esAdmin={esAdmin} onUpdateLocal={updateLocal} />
           : seccion === 'caja' ? <AdminCaja key={local.id} local={local} productos={productos} demo={demo} usuario={usuario} esAdmin={esAdmin} />
-          : seccion === 'cuentas' ? <AdminCuentas key={local.id} local={local} productos={productos} demo={demo} usuario={usuario} />
+          : seccion === 'cuentas' ? <AdminCuentas key={local.id} local={local} productos={productos} demo={demo} usuario={usuario} onUpdate={updateLocal} />
           : seccion === 'horario' ? <HorarioEquipo key={local.id} local={local} demo={demo} />
           : seccion === 'inventario' ? <AdminInventario key={local.id} local={local} productos={productos} demo={demo} usuario={usuario} />
           : seccion === 'domicilios' ? <AdminDomicilios key={local.id} local={local} demo={demo} usuario={usuario} esAdmin={esAdmin} />

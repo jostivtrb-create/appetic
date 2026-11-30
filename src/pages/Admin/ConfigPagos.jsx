@@ -26,6 +26,8 @@ export default function ConfigPagos({ local, onUpdate }) {
   const [rentab, setRentab] = useState(local?.rentabilidad === true)
   // 👥 Nómina automática (F6): se causa sola según el horario y el pago por día de cada trabajador.
   const [nominaAuto, setNominaAuto] = useState(local?.nominaAuto === true)
+  // 🤝 Socios y cierre semanal (F7): se configuran en Cuentas › Socios.
+  const [socios, setSocios] = useState(local?.socios?.activo === true)
   const conLink = usaLinkPago(local) // el link de pago viene con el Paquete Domicilios
   const [nueva, setNueva] = useState({ nombre: '', tipo: 'transferencia', llave: '' })
   const [estado, setEstado] = useState('')
@@ -35,7 +37,7 @@ export default function ConfigPagos({ local, onUpdate }) {
   const entrar = useEntrar()
   const [sel, setSel] = useState(() => cuentasDe(local)[0]?.id || 'nueva')
   const elegir = id => { setSel(id); entrar.abrir() }
-  const foto = JSON.stringify({ lista, cocina, fiado, rentab, nominaAuto })
+  const foto = JSON.stringify({ lista, cocina, fiado, rentab, nominaAuto, socios })
   const inicial = useRef(foto)
   const sinGuardar = foto !== inicial.current
 
@@ -65,6 +67,7 @@ export default function ConfigPagos({ local, onUpdate }) {
       }))
       await onUpdate({ pagos, usaCocina: cocina, fiado: conFiado && fiado, rentabilidad: conFiado && rentab,
         nominaAuto: conFiado && nominaAuto,
+        socios: { ...(local?.socios || {}), activo: conFiado && socios, ...(socios && !local?.socios?.desde ? { desde: jornadaDe(Date.now(), local?.horario) } : {}) },
         // Desde cuándo se causa: el día que se prende (no se inventa nómina hacia atrás).
         ...(conFiado && nominaAuto && local?.nominaAuto !== true ? { nominaAutoDesde: jornadaDe(Date.now(), local?.horario) } : {}) })
       inicial.current = foto
@@ -76,7 +79,7 @@ export default function ConfigPagos({ local, onUpdate }) {
   const i = lista.findIndex(x => x.id === sel)
   const tipoDe = x => TIPOS_CUENTA.find(t => t.id === x.tipo)?.nombre || 'Otra'
   const alCliente = lista.filter(x => x.alCliente).length
-  const titulo = c ? c.nombre || 'Cuenta sin nombre' : sel === 'cocina' ? 'Cocina' : sel === 'fiado' ? 'Fiado' : sel === 'rentab' ? 'Rentabilidad por producto' : sel === 'nomina' ? 'Nómina automática' : 'Nueva cuenta'
+  const titulo = c ? c.nombre || 'Cuenta sin nombre' : sel === 'cocina' ? 'Cocina' : sel === 'fiado' ? 'Fiado' : sel === 'rentab' ? 'Rentabilidad por producto' : sel === 'nomina' ? 'Nómina automática' : sel === 'socios' ? 'Socios y cierre semanal' : 'Nueva cuenta'
   const problema = sinNombre ? 'Ponle nombre a todas las cuentas.' : ningunaCliente ? 'Deja al menos una cuenta que el cliente vea al pedir.' : linkMalo ? 'Revisa los links de pago: deben empezar por https://' : ''
 
   return (
@@ -98,7 +101,8 @@ export default function ConfigPagos({ local, onUpdate }) {
           { titulo: 'Ajustes', items: [{ id: 'cocina', icono: '🍳', nombre: 'Cocina', nota: !conCocina ? 'Paquete Cocina' : cocina ? 'Usamos la pantalla de cocina' : 'Sin pantalla de cocina' },
             { id: 'fiado', icono: '🤝', nombre: 'Fiado', nota: !conFiado ? 'Paquete Contabilidad' : fiado ? 'Se puede fiar en la Caja' : 'Apagado' },
             { id: 'rentab', icono: '💹', nombre: 'Rentabilidad por producto', nota: !conFiado ? 'Paquete Contabilidad' : rentab ? 'Los gastos se asignan a un producto' : 'Apagado' },
-            { id: 'nomina', icono: '👥', nombre: 'Nómina automática', nota: !conFiado ? 'Paquete Contabilidad' : nominaAuto ? 'Se anota sola según el horario' : 'Apagado' }] },
+            { id: 'nomina', icono: '👥', nombre: 'Nómina automática', nota: !conFiado ? 'Paquete Contabilidad' : nominaAuto ? 'Se anota sola según el horario' : 'Apagado' },
+            { id: 'socios', icono: '🤝', nombre: 'Socios y cierre semanal', nota: !conFiado ? 'Paquete Contabilidad' : socios ? 'Reparto cada semana' : 'Apagado' }] },
         ]} />
       }>
         {c && (
@@ -208,6 +212,17 @@ export default function ConfigPagos({ local, onUpdate }) {
               {!conFiado ? <Candado local={local} funcion="cuentas" compacto /> : (
                 <PanelSwitch titulo="Anotar la nómina sola cada día" checked={nominaAuto} onChange={v => { setNominaAuto(v); setEstado('') }}
                   texto="En Cuentas › Nómina le pones a cada persona cuánto gana por día. Cada madrugada se anota lo de ayer a quien el Horario dice que trabajó: cuenta como costo de ese día y queda «le debes $X». Cuando le pagas, sale de la caja y baja lo que le debes." />
+              )}
+            </div>
+          </PanelTarjeta>
+        )}
+
+        {sel === 'socios' && (
+          <PanelTarjeta icono="🤝" titulo="Socios y cierre semanal" sub="Para negocios con varios dueños.">
+            <div className="pp-sub">
+              {!conFiado ? <Candado local={local} funcion="cuentas" compacto /> : (
+                <PanelSwitch titulo="Repartir la ganancia cada semana" checked={socios} onChange={v => { setSocios(v); setEstado('') }}
+                  texto="Cada semana, de madrugada, se cierra sola: a cada socio le queda su parte «por entregar» y, si el local debe préstamos, se abonan. Los socios, sus % y los préstamos se ponen en Cuentas › Socios." />
               )}
             </div>
           </PanelTarjeta>

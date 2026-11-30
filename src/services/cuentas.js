@@ -227,6 +227,10 @@ function firestoreApi(localId) {
       return snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.en?.toMillis?.() || 0) - (b.en?.toMillis?.() || 0))
     },
 
+    // 🤝 Semanas cerradas de los socios (F7): las escribe solo el servidor.
+    escucharCierres(cb, onError, { n = 40 } = {}) {
+      return onSnapshot(query(col('cierres'), orderBy('hasta', 'desc'), limit(n)), s => cb(s.docs.map(d => ({ id: d.id, ...d.data() }))), onError)
+    },
     // 🤝 Quién debe y cuánto (F4).
     escucharFiados(cb, onError) {
       return onSnapshot(col('fiados'), s => cb(s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.nombre.localeCompare(b.nombre))), onError)
@@ -279,7 +283,7 @@ function demoApi(localId) {
   const KEY = `appetic_demo_cuentas_${localId}`
   const canal = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(KEY) : null
   const oyentes = new Set()
-  const vacio = () => ({ ventas: [], movimientos: [], trabajadores: [], resumen: {}, arqueos: [], fiados: {} })
+  const vacio = () => ({ ventas: [], movimientos: [], trabajadores: [], resumen: {}, arqueos: [], fiados: {}, cierres: [] })
   const leer = () => { try { return { ...vacio(), ...JSON.parse(localStorage.getItem(KEY) || '{}') } } catch { return vacio() } }
   const avisar = () => { for (const fn of oyentes) fn() }
   const escribir = st => {
@@ -379,6 +383,17 @@ function demoApi(localId) {
     },
     async ventasEntre(desde, hasta) { return leer().ventas.filter(v => v.jornada >= desde && v.jornada <= hasta).sort((a, b) => a.en - b.en) },
     async movimientosEntre(desde, hasta) { return leer().movimientos.filter(m => m.jornada >= desde && m.jornada <= hasta).sort((a, b) => a.en - b.en) },
+    escucharCierres(cb) {
+      return suscribir(st => [[...(st.cierres || [])].sort((a, b) => (a.hasta < b.hasta ? 1 : -1))], cb)
+    },
+    // Solo la vista previa: hace lo que haría el servidor al cerrar la semana.
+    async _cerrarDemo(cierre) {
+      const st = leer()
+      const { saldosDelta, ...doc } = cierre
+      st.cierres = [...(st.cierres || []).filter(c => c.hasta !== doc.hasta), { id: doc.hasta, ...doc, en: Date.now() }]
+      st.resumen.saldos = sumarEn(st.resumen.saldos, saldosDelta)
+      escribir(st)
+    },
     escucharFiados(cb) {
       return suscribir(st => [Object.entries(st.fiados || {}).map(([id, f]) => ({ id, ...f })).sort((a, b) => a.nombre.localeCompare(b.nombre))], cb)
     },
