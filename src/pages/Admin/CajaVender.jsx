@@ -387,6 +387,16 @@ export default function CajaVender({ local, productos, api, cuentasApi, demo, us
   // ── Atajos de teclado (PC) ──
   const buscarRef = useRef(null)
   const [info, setInfo] = useState(null)        // «¿Qué lleva?» de un plato
+  // 📋 Infografía de la receta (F2): presión larga (o clic derecho en el PC) sobre un producto que la tiene.
+  const [receta, setReceta] = useState(null)
+  const presion = useRef({ t: null, abrio: false })
+  const empezarPresion = p => {
+    if (!p.recetaImg) return
+    presion.current.abrio = false
+    clearTimeout(presion.current.t)
+    presion.current.t = setTimeout(() => { presion.current.abrio = true; try { navigator.vibrate?.(30) } catch { /* nada */ } setReceta(p) }, 500)
+  }
+  const soltarPresion = () => clearTimeout(presion.current.t)
   const hayModal = !!(abierto || cobro || abrirCuenta || info)
   const enviar = () => { if (!lineas.length) return; if (grupo) mandar(); else setAbrirCuenta('dejar') }
   const accion = useRef({}); accion.current = { abrirCobro: esMesero ? enviar : abrirCobro, tocar, resultados, hayModal }
@@ -421,8 +431,11 @@ export default function CajaVender({ local, productos, api, cuentasApi, demo, us
   const Ficha = p => {
     const n = cantidadDe(p.id)
     return (
-      <div key={p.id} className={`pv-plato${n ? ' on' : ''}`} role="button" tabIndex={0}
-        onClick={() => tocar(p)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tocar(p) } }}>
+      <div key={p.id} className={`pv-plato${n ? ' on' : ''}${p.recetaImg ? ' con-receta' : ''}`} role="button" tabIndex={0}
+        title={p.recetaImg ? 'Mantén presionado para ver cómo se prepara' : undefined}
+        onPointerDown={() => empezarPresion(p)} onPointerUp={soltarPresion} onPointerLeave={soltarPresion} onPointerCancel={soltarPresion}
+        onContextMenu={p.recetaImg ? e => { e.preventDefault(); soltarPresion(); setReceta(p) } : undefined}
+        onClick={() => { if (presion.current.abrio) { presion.current.abrio = false; return } tocar(p) }} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tocar(p) } }}>
         <span className="pv-plato-nombre">{p.nombre}</span>
         <span className="pv-plato-precio">{tieneOpciones(p) && p.variantes?.length ? 'desde ' : ''}{precioDesde(p)}{tieneOpciones(p) ? ' ›' : ''}</span>
         {p.descripcion && (
@@ -673,6 +686,13 @@ export default function CajaVender({ local, productos, api, cuentasApi, demo, us
               {tieneOpciones(info) ? 'Elegir opciones y agregar' : `+ Agregar · ${precioDesde(info)}`}
             </button>
           </div>
+        </div>
+      )}
+
+      {receta && (
+        <div className="pv-receta" role="dialog" aria-modal="true" aria-label={`Cómo se prepara ${receta.nombre}`} onClick={() => setReceta(null)}>
+          <div className="pv-receta-cab"><b>{receta.nombre}</b><button type="button" aria-label="Cerrar" onClick={() => setReceta(null)}>✕</button></div>
+          <img src={receta.recetaImg} alt={`Cómo se prepara ${receta.nombre}`} />
         </div>
       )}
 

@@ -34,7 +34,7 @@ const CONSEJO = 'appetic_catalogo_consejo_visto'
 const leerConsejo = () => { try { return localStorage.getItem(CONSEJO) === '1' } catch { return false } }
 
 export default function AdminProductos({
-  local, productos, onAdd, onUpdate, onDelete, onFoto, onFotoOpcion, onAddCategoria, onReorderCategorias,
+  local, productos, onAdd, onUpdate, onDelete, onFoto, onReceta, onFotoOpcion, onAddCategoria, onReorderCategorias,
   onEditCategoria, onDeleteCategoria, onReorderProductos, onGuardarAdicion, demo,
 }) {
   const [editando, setEditando] = useState(null) // producto o { nuevo:true }
@@ -362,14 +362,17 @@ export default function AdminProductos({
           categorias={categorias}
           onAddCategoria={onAddCategoria}
           onCerrar={() => setEditando(null)}
-          onGuardar={async (data, fotoFile) => {
+          onGuardar={async (data, fotoFile, receta) => {
+            let id = editando.id
             if (editando.nuevo) {
-              const nuevoId = await onAdd({ disponible: true, ...data })
-              if (fotoFile && nuevoId) await onFoto(nuevoId, fotoFile)
+              id = await onAdd({ disponible: true, ...data })
+              if (fotoFile && id) await onFoto(id, fotoFile)
             } else {
               await onUpdate(editando.id, data)
               if (fotoFile) await onFoto(editando.id, fotoFile)
             }
+            // 📋 Infografía: undefined = sin cambios · null = quitarla · File = subir la nueva
+            if (receta !== undefined && id && onReceta) await onReceta(id, receta)
             setEditando(null)
           }}
           onDuplicar={async (data, fotoFile) => {

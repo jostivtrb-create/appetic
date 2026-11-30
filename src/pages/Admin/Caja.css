@@ -388,3 +388,13 @@
   .pv-contar { flex: 0 0 auto; min-width: 46px; padding: 4px 6px; }
   .pv-contar span { display: none; }
 }
+
+/* 📋 Infografía de la receta (guía «Cafetería en Appetic» F2): borde del color del local en el
+   producto que la tiene; presión larga la abre a pantalla completa. */
+.pv-plato.con-receta { border-color: var(--acc-line); -webkit-touch-callout: none; }
+.pv-plato.con-receta::before { content: ''; position: absolute; inset: 3px; border-radius: 11px; border: 1px dashed color-mix(in srgb, var(--acc) 45%, transparent); pointer-events: none; }
+.pv-receta { position: fixed; inset: 0; z-index: 400; background: rgba(0, 0, 0, .88); display: flex; flex-direction: column; animation: pvFade .15s ease; padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+.pv-receta-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; color: #fff; }
+.pv-receta-cab b { font-size: 17px; font-weight: 900; }
+.pv-receta-cab button { width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .14); color: #fff; font-size: 16px; cursor: pointer; }
+.pv-receta img { flex: 1; min-height: 0; width: 100%; object-fit: contain; padding: 0 12px 16px; }

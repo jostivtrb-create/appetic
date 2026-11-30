@@ -41,6 +41,9 @@ export default function EditorProducto({
   const [grupos, setGrupos] = useState(() => copiaGrupos(producto.gruposOpciones))
   const [fotoFile, setFotoFile] = useState(null)
   const [fotoPreview, setFotoPreview] = useState(producto.foto || '')
+  // 📋 Infografía de la receta (guía «Cafetería en Appetic» F2): undefined = sin cambios, null = quitar, File = nueva
+  const [recetaFile, setRecetaFile] = useState(undefined)
+  const [recetaPreview, setRecetaPreview] = useState(producto.recetaImg || '')
   const [guardando, setGuardando] = useState(false)
   const [avisoIA, setAvisoIA] = useState(null)
   const [salir, setSalir] = useState(false)          // ¿preguntando si sale sin guardar?
@@ -51,7 +54,7 @@ export default function EditorProducto({
   const tieneVariantes = Array.isArray(variantes) && variantes.length > 0
 
   // 📝 ¿Hay cambios sin guardar? Se compara contra cómo estaba al abrir (D10).
-  const foto = () => JSON.stringify({ nombre, descripcion, categoria, destacado, enTV, disponible, precio: String(precio ?? ''), variantes, grupos, f: !!fotoFile, nuevaCat })
+  const foto = () => JSON.stringify({ nombre, descripcion, categoria, destacado, enTV, disponible, precio: String(precio ?? ''), variantes, grupos, f: !!fotoFile, r: recetaFile === undefined ? 0 : recetaFile ? 1 : -1, nuevaCat })
   const inicial = useRef(null)
   if (inicial.current === null) inicial.current = foto()
   const cambiado = foto() !== inicial.current
@@ -178,7 +181,7 @@ export default function EditorProducto({
     guardandoRef.current = true
     setGuardando(true)
     try {
-      await onGuardar(await conCategoria(datos()), fotoFile)
+      await onGuardar(await conCategoria(datos()), fotoFile, recetaFile)
     } catch (err) {
       const cod = err?.code || err?.message || String(err)
       console.error('No se pudo guardar el producto:', cod, err)
@@ -250,6 +253,22 @@ export default function EditorProducto({
                   <button type="button" className="ap-ia-aviso-copiar" onClick={() => { try { navigator.clipboard?.writeText(avisoIA.prompt) } catch { /* nada */ } }}>📋 Copiar el prompt de nuevo</button>
                 </div>
               )}
+            </section>
+
+            <section className="ed-sec">
+              <h3>Cómo se prepara <em>(opcional)</em></h3>
+              <div className="ed-foto ed-receta">
+                <div className="ed-foto-ver">{recetaPreview ? <img src={recetaPreview} alt="" /> : <span>📋<small>Sin infografía</small></span>}</div>
+                <div className="ed-foto-acc">
+                  <label className="ed-btn">📱 Subir infografía<input type="file" accept="image/*" hidden onChange={e => {
+                    const f = e.target.files?.[0]; e.target.value = ''
+                    if (!f) return
+                    setRecetaFile(f); setRecetaPreview(URL.createObjectURL(f))
+                  }} /></label>
+                  {recetaPreview && <button type="button" className="ed-btn" onClick={() => { setRecetaFile(producto.recetaImg ? null : undefined); setRecetaPreview('') }}>Quitar</button>}
+                  <small>La imagen de cómo se prepara. En la Caja se abre manteniendo presionado el producto.</small>
+                </div>
+              </div>
             </section>
 
             <section className="ed-sec">

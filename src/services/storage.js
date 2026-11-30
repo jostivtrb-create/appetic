@@ -11,6 +11,16 @@ export async function subirFotoProducto(localId, productoId, file) {
   return await getDownloadURL(r)
 }
 
+// 📋 Sube la INFOGRAFÍA de la receta de un producto (cómo se prepara; se ve en la Caja manteniendo
+// presionado el producto · guía «Cafetería en Appetic» F2). Vertical y con texto: se comprime menos.
+export async function subirRecetaProducto(localId, productoId, file) {
+  const { blob, tipo, ext } = await comprimirImagen(file, { maxLado: 1800 })
+  const ruta = `locales/${localId}/recetas/${productoId}-${Date.now()}.${ext}`
+  const r = ref(storage, ruta)
+  await uploadBytes(r, blob, { contentType: tipo })
+  return await getDownloadURL(r)
+}
+
 // 🖼️ Sube el BANNER del local (horizontal, se comprime más ancho) y devuelve su URL.
 export async function subirBanner(localId, file) {
   const { blob, tipo, ext } = await comprimirImagen(file, { maxLado: 1400 })

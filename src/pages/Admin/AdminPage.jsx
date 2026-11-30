@@ -6,7 +6,7 @@ import { getProductos } from '../../services/productos'
 import {
   agregarProducto, actualizarProducto, borrarProducto, actualizarLocal, guardarFotoExterna,
 } from '../../services/adminLocal'
-import { subirFotoProducto, subirFotoOpcion, subirBanner, subirFotoExterna, subirImagenAnuncio, subirFotoMenuDelDia } from '../../services/storage'
+import { subirFotoProducto, subirRecetaProducto, subirFotoOpcion, subirBanner, subirFotoExterna, subirImagenAnuncio, subirFotoMenuDelDia } from '../../services/storage'
 import AdminProductos from './AdminProductos'
 import AdminFotosExternas from './AdminFotosExternas'
 import AdminConfig from './AdminConfig'
@@ -316,6 +316,13 @@ export default function AdminPage() {
     await updateProducto(productoId, { foto: url })
     return url
   }
+  // 📋 Infografía de la receta (F2): se sube y queda en producto.recetaImg. Con null se quita.
+  async function subirReceta(productoId, file) {
+    if (!file) { await updateProducto(productoId, { recetaImg: '' }); return '' }
+    const url = demo ? URL.createObjectURL(file) : await subirRecetaProducto(local.id, productoId, file)
+    await updateProducto(productoId, { recetaImg: url })
+    return url
+  }
   // Sube la foto de una opción (topping/salsa) y devuelve su URL (no toca Firestore
   // aquí: el editor la guarda dentro de gruposOpciones al pulsar "Guardar").
   async function subirFotoDeOpcion(grupoId, opcId, file) {
@@ -449,6 +456,7 @@ export default function AdminPage() {
                   onDelete={deleteProducto}
                   onFoto={subirFoto}
                   onFotoOpcion={subirFotoDeOpcion}
+                  onReceta={subirReceta}
                   onAddCategoria={addCategoria}
                   onReorderCategorias={reordenarCategorias}
                   onEditCategoria={editarCategoria}
