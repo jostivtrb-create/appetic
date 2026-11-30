@@ -218,6 +218,27 @@ const fiar = (nombre, monto) => { const c = clienteDe(nombre); if (!c) return; f
 for (const v of ventas) for (const p of v.data.pagos) if (p.cuenta === 'fiado' && p.cliente) fiar(p.cliente.nombre, p.monto)
 for (const m of movimientos) if (m.data.tipo === 'traslado' && m.data.cuenta === 'fiado') fiar(m.data.cliente.nombre, -m.data.monto)
 for (const [quien, debe] of Object.entries(A.debenAlLocal(txs))) fiar(`${quien} (préstamo del local)`, Math.round(debe))
+// En Infiniity cada persona tiene UNA cuenta para todo y pudo pagarle a la cafetería por otro lado
+// (descuento de su nómina, una transferencia a su cuenta…). Regla (Stiven, 30-nov-2026): nadie le
+// debe a la cafetería más de lo que debe EN TOTAL en Infiniity hoy. Lo de «préstamo del local» no se topa.
+const globalDe = {}
+const ultimoCierre = [...cierresInf].reverse().find(c => c.snapshotBalances)
+for (const f of Object.values(fiados)) {
+  if (f.nombre.includes('(préstamo del local)')) continue
+  const mov = {}
+  for (const lado of ['sideA.name', 'sideB.name']) for (const d of (await dbInf.collection('accounts_transactions').where(lado, '==', f.nombre).get()).docs) mov[d.id] = d.data()
+  let b = num(ultimoCierre?.snapshotBalances?.[f.nombre])
+  for (const t of Object.values(mov)) {
+    if (t.status === 'rejected' || t.status === 'pending_approval' || (ultimoCierre && t.closedBy)) continue
+    for (const sd of [t.sideA, t.sideB]) if (sd?.name === f.nombre) b += (sd.type === 'Entra' ? 1 : -1) * num(t.amount)
+  }
+  globalDe[f.nombre] = Math.max(0, Math.round(-b))
+}
+const fiadoSinTope = {}
+for (const [k, f] of Object.entries(fiados)) {
+  fiadoSinTope[f.nombre] = Math.round(f.debe)
+  if (f.nombre in globalDe) f.debe = Math.min(f.debe, globalDe[f.nombre])
+}
 for (const k of Object.keys(fiados)) { fiados[k].debe = Math.round(fiados[k].debe); if (fiados[k].debe <= 0) delete fiados[k] }
 const totalFiado = Object.values(fiados).reduce((a, f) => a + f.debe, 0)
 
@@ -225,7 +246,9 @@ const totalFiado = Object.values(fiados).reduce((a, f) => a + f.debe, 0)
 const PERSONA_DE_CUENTA = { 'Coordinador Camilo Moreno': 'camilo', 'Coordinador Stiven Patiño': 'stiven', [C.SOCIO_GABRIEL]: 'gabriel', [C.SOCIO_JONATHAN]: 'jonathan' }
 const abonado = A.abonadoPorAcreedor(txs)
 const prestamos = (ajustes.prestamos || []).map((p, i) => {
-  const aQuien = PERSONA_DE_CUENTA[p.cuenta] || `pr_${i + 1}`
+  // La cuenta del préstamo puede ser la de socio o la personal («Jonathan Miranda»): se busca por nombre.
+  const porNombre = MIRADOR_LOCAL.socios.personas.find(x => String(p.cuenta || '').toLowerCase().includes(x.nombre.toLowerCase()))
+  const aQuien = PERSONA_DE_CUENTA[p.cuenta] || porNombre?.id || `pr_${i + 1}`
   const persona = MIRADOR_LOCAL.socios.personas.find(x => x.id === aQuien)
   return { id: `inf${i + 1}`, aQuien, nombre: persona?.nombre || p.cuenta, monto: Math.max(0, Math.round(num(p.monto) - num(abonado[p.cuenta]))), prestadoOriginal: Math.round(num(p.monto)) }
 }).filter(p => p.monto > 0)
@@ -261,7 +284,7 @@ const sumaVentas = ventas.reduce((a, v) => a + v.data.total, 0)
 const informe = {
   cuando: new Date().toISOString(), aplicar: APLICAR,
   conteos: { productos: productos.length, recetas: recetas.length, insumos: insumosApp.length, ventas: ventas.length, movimientos: movimientos.length, resumenes: Object.keys(resumen).length, fiados: Object.keys(fiados).length, cierres: cierres.length },
-  saldos, totalVentasHistoria: sumaVentas, prestamos, fiados,
+  saldos, totalVentasHistoria: sumaVentas, prestamos, fiados, fiadoSinTope, deudaGlobalInfiniity: globalDe,
   avisos: [
     ...(!ultimo ? ['No hay cierres con snapshotBalances: los saldos salen solo de los movimientos.'] : []),
     ...ventas.filter(v => !v.data.items.length).slice(0, 5).map(v => `Venta sin productos: ${v.data.migradoDe}`),
