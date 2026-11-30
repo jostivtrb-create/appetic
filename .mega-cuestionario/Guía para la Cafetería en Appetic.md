@@ -5,7 +5,7 @@
 
 - **Tarea:** Sacar la cafetería (Mirador el Monumento / «All In · Café Bar Mirador», antes La Catrina) de Registro-Infiniity y montarla en Appetic, autosuficiente, sin perder funciones y llevando el diseño de su caja sin romper lo genérico de Appetic.
 - **Inicio:** 30 de noviembre de 2026
-- **Estado:** 🟡 Ronda 1 entregada, esperando
+- **Estado:** 🟡 Ronda 2 entregada, esperando
 - **Proyecto:** `appetic` (destino) · `Registro-Infiniity` (origen)
 
 ---
@@ -23,6 +23,18 @@ Infiniity y el look de su caja, sin que los demás locales de Appetic cambien.
 
 | # | Decisión | Por qué |
 |---|----------|---------|
+| D1 | **Toda la plata vive en Appetic**: ventas, compras, fiados, nómina, préstamos, cierre y reparto. Infiniity deja de ver la cafetería y se desenreda todo (S1 de la ronda). | Quiere la cafetería autosuficiente. |
+| D2 | **Se llevan**: fiado + abonos · cierre semanal automático · reparto entre socios · préstamos al local con devolución automática · «Mis cuentas» de socios · nómina diaria automática · compras con «para qué producto» + rentabilidad por producto · infografía de receta con presión larga · vender sin internet. | P2. |
+| D3 | **Todo lo nuevo es genérico y apagado por defecto**: cualquier local de Appetic lo puede prender. Tiene que ser **súper óptimo, sin 10 paneles más**: se mete en lo que ya existe. | P2 obs + P3. |
+| D4 | **El diseño de la caja entra como tema elegible («Caja oscura»)** que toma el color de cada local; la cafetería lo usa en espresso + dorado y queda igual a hoy. Los demás locales no cambian. | P4. |
+| D5 | **Se migra TODA la historia** (ventas, compras, fiados, inventario, recetas, semanas cerradas). | P5. |
+| D6 | **Infiniity queda de solo consulta un tiempo y luego se borra** la cafetería de ahí (código, cierre, nómina, cuentas). | P6. |
+| D7 | **Local nuevo «All In · Café Bar Mirador»**. «El Monumento» de Appetic es otro negocio y no se toca. | P7. |
+| D8 | **Fiados se parten**: lo que se le debe a la cafetería pasa a Appetic; lo de Perros/Infiniity se queda allá. | S2. |
+| D9 | **La Caja vende sin señal** (offline real). | S3. |
+| D10 | **Cada persona con su rol en Appetic** (reglas de verdad). | S4. |
+| D11 | **Camilo registra las compras en Appetic a mano.** AS y /Registrar_Material dejan de registrar compras del Mirador. | S5. |
+| D12 | **Una semana en paralelo** antes de apagar Infiniity. | S6. |
 
 ---
 
@@ -31,31 +43,42 @@ Infiniity y el look de su caja, sin que los demás locales de Appetic cambien.
 - **S1** — La Caja de Appetic ya copia el ORDEN del POS de La Catrina (fichas ⚡ Rápida/mesas, ticket a la derecha en PC, barra abajo en móvil); lo que falta es la PIEL espresso+dorado. *(de: `Guía para las Cuentas del negocio.md` D23/D29, `src/pages/Admin/Caja.css:1`)*
 - **S2** — Appetic ya cubre: inventario por insumos con recetas y descuento por venta, gastos/compras de insumos, arqueo, cajero con permisos, nómina manual, cuentas día/mes, costo y margen por plato, impresora, mesas. No hay que rehacer eso. *(de: código de `src/pages/Admin/` y guías)*
 - **S3** — El local irá en estado `cortesia` con todos los paquetes (como Chicken Zone). *(de: `src/dev/chickenZone.js`, commit `4dc05a9`)*
+- **S5** — Reparto genérico = un formulario: socios con su %, quién «nunca queda en negativo», préstamos en orden de pago, reserva para surtir ($500.000) y bloque de devolución ($100.000). Los valores de hoy quedan como los de la cafetería. *(deducida de `functions/lib/cierre/*` en Infiniity + D3)*
+- **S6** — Cierre semanal: el día se configura (la cafetería: miércoles, corte 3 a.m.), corre con un cron de Vercel en `api/` (Appetic no usa Cloud Functions). *(de `vercel.json`)*
+- **S7** — Fiado: los clientes que deben son nombres sueltos del local (autocompletar), no usuarios de la app. *(como en Infiniity)*
+- **S8** — Vender sin internet sale para TODOS los locales (no es un interruptor): mejora la Caja de todos. Exige cambiar las transacciones de venta por escrituras que funcionen sin señal. *(D9; `src/services/cuentas.js` usa transacciones, que no corren offline)*
+- **S9** — El switch Cafetería / 🍖 Asado pasa a categorías normales del local. *(Appetic ya tiene categorías en pestañas)*
+- **S10** — La infografía de receta se sube desde el editor de producto del catálogo (una imagen más), no desde un panel nuevo. *(D3)*
 - **S4** — Los IDs técnicos en Infiniity siguen siendo `catrina_*`; el nombre visible es «Mirador el Monumento» y el POS «All In · Café Bar Mirador». *(de: `app/src/config/catrina.js` en Registro-Infiniity)*
 
 ---
 
 ## 4. Descartado (no volver a proponer)
 
--
+- «Appetic opera, Infiniity reparte» y «solo la caja en Appetic» → se prefirió todo en Appetic (D1).
+- Piel exclusiva solo para la cafetería, o cambiar la caja de todos → tema elegible (D4).
+- Pasar solo lo vivo / arrancar de cero → se pasa todo (D5).
+- No marcados en P2 (salvo que la ronda 2 diga lo contrario): **aprobaciones de Stiven** y **«A Compras»**.
 
 ---
 
 ## 5. Estado de las rondas
 
-- **Ronda 1 — Visión general** 🟡 entregada, esperando · `Cuestionario-1-Cafeteria.html`
+- **Ronda 1 — Visión general** ✅ respondida · `Cuestionario-1-Cafeteria.html`
+- **Ronda 2 — Cómo funciona por dentro** 🟡 entregada, esperando · `Cuestionario-2-Cafeteria.html`
 
 ---
 
 ## 6. Incógnitas abiertas
 
-1. Qué tan separada queda la plata (todo en Appetic / Appetic opera e Infiniity reparte / solo caja). *(ronda 1)*
-2. Qué funciones exclusivas de la cafetería se llevan (fiado, cierre semanal, reparto socios, préstamos, Mis cuentas, nómina automática, aprobaciones, compras por producto + rentabilidad, infografía, offline, A Compras). *(ronda 1)*
-3. Genérico vs exclusivo para lo que se lleve. *(ronda 1)*
-4. Cómo se lleva la piel de la caja. *(ronda 1)*
-5. Migración: qué datos pasan. *(ronda 1)*
-6. Qué queda en Infiniity. *(ronda 1)*
-7. Local nuevo o el «El Monumento» existente. *(ronda 1)*
+1. Cómo se prenden las funciones nuevas (paquete nuevo, dentro de los existentes, o solo superadmin). *(ronda 2)*
+2. Personas → roles en Appetic. *(ronda 2)*
+3. Qué ve un socio. *(ronda 2)*
+4. Al cierre, la parte del socio: ¿sale la plata o queda como saldo a favor? *(ronda 2)*
+5. Con qué plata compra Camilo. *(ronda 2)*
+6. Cómo se calcula la nómina automática. *(ronda 2)*
+7. Costo para la rentabilidad: compras asignadas vs receta. *(ronda 2)*
+8. Semana en paralelo: dónde se vende. *(ronda 2)*
 
 ---
 
@@ -92,3 +115,5 @@ Infiniity y el look de su caja, sin que los demás locales de Appetic cambien.
 ## 9. Bitácora
 
 - **30-nov-2026** — Investigación de las dos apps y ronda 1 entregada.
+- **30-nov-2026** — Ronda 1 rehecha con la plantilla nueva (publicada como artefacto, respuestas concretas en las ideas): la copia de la skill en Appetic estaba vieja; se igualó a la de Infiniity.
+- **30-nov-2026** — Ronda 1 respondida → D1–D12. Ronda 2 entregada.
