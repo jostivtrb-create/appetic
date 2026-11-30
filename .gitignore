@@ -47,3 +47,6 @@ scripts/_backup-*/
 
 # Auditorías en curso (skill /auditoria)
 .auditoria/
+
+# Informes de la migración de la cafetería (traen nombres y plata)
+scripts/migracion-cafeteria/
