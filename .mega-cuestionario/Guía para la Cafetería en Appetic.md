@@ -5,7 +5,7 @@
 
 - **Tarea:** Sacar la cafetería (Mirador el Monumento / «All In · Café Bar Mirador», antes La Catrina) de Registro-Infiniity y montarla en Appetic, autosuficiente, sin perder funciones y llevando el diseño de su caja sin romper lo genérico de Appetic.
 - **Inicio:** 30 de noviembre de 2026
-- **Estado:** 🟡 Ronda 2 entregada, esperando
+- **Estado:** 🔵 Construyendo — rondas cerradas (no hay ronda 3: no queda nada que adivinar)
 - **Proyecto:** `appetic` (destino) · `Registro-Infiniity` (origen)
 
 ---
@@ -36,6 +36,21 @@ Infiniity y el look de su caja, sin que los demás locales de Appetic cambien.
 | D11 | **Camilo registra las compras en Appetic a mano.** AS y /Registrar_Material dejan de registrar compras del Mirador. | S5. |
 | D12 | **Una semana en paralelo** antes de apagar Infiniity. | S6. |
 
+### De la ronda 2
+
+| # | Decisión | Por qué |
+|---|----------|---------|
+| D13 | **Las funciones nuevas van dentro del paquete Contabilidad**, sin precio nuevo: interruptores en Configuración. | P1. |
+| D14 | **Los 4 son dueños** (Stiven, Camilo, Gabriel, Jonathan). No hace falta rol «socio». El tope de 2 dueños sube. | P2 + obs P3. |
+| D15 | **«Mis cuentas» = cada dueño ve su parte** (lo que le toca, lo entregado, lo que el local le debe) dentro de Cuentas. Solo la cafetería; lo de Infiniity se queda allá. | P3 obs + S2. |
+| D16 | **Al cierre la parte de cada socio queda como saldo a favor** hasta que se marca «entregado»; ahí sale de la caja. | P4. |
+| D17 | **Camilo compra con plata de la caja de la cafetería**: gasto de insumos pagado con Efectivo o Nequi del local. Desaparecen «Registro de Compras» y «A Compras». | P5. |
+| D18 | **Nómina automática por trabajador según el horario**: cada trabajador con su pago por día, se causa solo los días que el horario dice. | P6. |
+| D19 | **Rentabilidad por producto = ventas − compras asignadas** (como hoy). Las recetas siguen solo para descontar inventario. | P7. |
+| D20 | **Semana en paralelo: se vende solo en Appetic**; al final se compara contra Infiniity. | P8. |
+| D21 | **Sin aprobaciones**: lo que registre cualquier dueño cuenta de una. | S1. |
+| D22 | **Vender sin señal: se acepta** que saldos e inventario se vean atrasados mientras no haya señal. | S3. |
+
 ---
 
 ## 3. Suposiciones del agente
@@ -49,6 +64,9 @@ Infiniity y el look de su caja, sin que los demás locales de Appetic cambien.
 - **S8** — Vender sin internet sale para TODOS los locales (no es un interruptor): mejora la Caja de todos. Exige cambiar las transacciones de venta por escrituras que funcionen sin señal. *(D9; `src/services/cuentas.js` usa transacciones, que no corren offline)*
 - **S9** — El switch Cafetería / 🍖 Asado pasa a categorías normales del local. *(Appetic ya tiene categorías en pestañas)*
 - **S10** — La infografía de receta se sube desde el editor de producto del catálogo (una imagen más), no desde un panel nuevo. *(D3)*
+- **S11** — El tope de dueños sube de 2 a 4 para todos los locales (no solo la cafetería). *(D14)*
+- **S12** — El cierre semanal deja el reparto como «saldo a favor» por dueño en un documento del local; «entregar» es un retiro de la caja que lo baja. *(D16)*
+- **S13** — El 50 % que no va a socios se queda en el negocio, igual que hoy (`computeSplit`: 50 % negocio / 50 % socios, modo recuperación, nadie en negativo, retención mientras haya préstamos). Se porta tal cual. *(de `functions/lib/cierre/reparto.js`)*
 - **S4** — Los IDs técnicos en Infiniity siguen siendo `catrina_*`; el nombre visible es «Mirador el Monumento» y el POS «All In · Café Bar Mirador». *(de: `app/src/config/catrina.js` en Registro-Infiniity)*
 
 ---
@@ -58,27 +76,30 @@ Infiniity y el look de su caja, sin que los demás locales de Appetic cambien.
 - «Appetic opera, Infiniity reparte» y «solo la caja en Appetic» → se prefirió todo en Appetic (D1).
 - Piel exclusiva solo para la cafetería, o cambiar la caja de todos → tema elegible (D4).
 - Pasar solo lo vivo / arrancar de cero → se pasa todo (D5).
-- No marcados en P2 (salvo que la ronda 2 diga lo contrario): **aprobaciones de Stiven** y **«A Compras»**.
+- **Aprobaciones de Stiven** → confirmado que no (D21).
+- **«A Compras» y «Registro de Compras»** → las compras salen directo de la caja (D17).
+- Paquete nuevo «Socios» o solo-superadmin → dentro de Contabilidad (D13).
+- Rol «socio» de solo ver → los 4 son dueños (D14).
+- Nómina fija por día → por trabajador según horario (D18).
+- Rentabilidad por receta → compras asignadas (D19).
+- Vender en las dos apps a la vez → solo Appetic (D20).
 
 ---
 
 ## 5. Estado de las rondas
 
 - **Ronda 1 — Visión general** ✅ respondida · `Cuestionario-1-Cafeteria.html`
-- **Ronda 2 — Cómo funciona por dentro** 🟡 entregada, esperando · `Cuestionario-2-Cafeteria.html`
+- **Ronda 2 — Cómo funciona por dentro** ✅ respondida · `Cuestionario-2-Cafeteria.html`
+- **Ronda 3** ❌ no se hace: ya no queda nada que adivinar.
 
 ---
 
 ## 6. Incógnitas abiertas
 
-1. Cómo se prenden las funciones nuevas (paquete nuevo, dentro de los existentes, o solo superadmin). *(ronda 2)*
-2. Personas → roles en Appetic. *(ronda 2)*
-3. Qué ve un socio. *(ronda 2)*
-4. Al cierre, la parte del socio: ¿sale la plata o queda como saldo a favor? *(ronda 2)*
-5. Con qué plata compra Camilo. *(ronda 2)*
-6. Cómo se calcula la nómina automática. *(ronda 2)*
-7. Costo para la rentabilidad: compras asignadas vs receta. *(ronda 2)*
-8. Semana en paralelo: dónde se vende. *(ronda 2)*
+Ninguna de diseño. Bloqueos de **acceso** (no de decisión):
+
+1. **Migración y alta del local necesitan llaves de Firebase de los dos proyectos** (Infiniity y `appetic-17477`). En la nube no hay cuentas de servicio: el script se corre desde el PC de Stiven, o se dan las llaves a la sesión.
+2. **Pasar a `main`** (producción de Appetic) y desplegar reglas/functions: con permiso explícito.
 
 ---
 
@@ -108,7 +129,20 @@ Infiniity y el look de su caja, sin que los demás locales de Appetic cambien.
 
 ## 8. Plan de implementación
 
-*(se escribe al cerrar las rondas)*
+Cada fase se construye en la rama `claude/happy-mccarthy-7kkjsb`, con `npm run build` y prueba en vista previa. Nada a `main` sin permiso.
+
+- [ ] **F0 · El local** — `src/dev/allInMirador.js` (menú real desde `catrina_platos`, categorías, Efectivo + Nequi, 4 dueños, cortesía con todos los paquetes), registro en `?preview=1`, `scripts/seed-all-in-mirador.mjs`. Tope de dueños 2 → 4.
+- [ ] **F1 · Tema «Caja oscura»** (genérico) — interruptor en Configuración › Apariencia; clase en `.pv` que cambia solo las variables de `Caja.css`/`Cobro.css` (fondo espresso, paneles, color del local como acento; la cafetería: dorado). Colores pastel por mesa, animaciones `pop/sube/recien`, presión 0,96. Los locales que no lo prenden no cambian.
+- [ ] **F2 · Infografía de receta** — campo de imagen en el editor de producto; presión larga del producto en la Caja la abre a pantalla completa; borde dorado si tiene.
+- [ ] **F3 · Vender sin señal** (todos los locales) — caché local de Firestore y venta escrita sin transacción (lote con `increment`), aviso «sin señal · se sube al volver».
+- [ ] **F4 · Fiado + abonos** — método «Fiado» en Cobro (también dentro del pago dividido), deudores del local con autocompletar y «debe $X», «Abono» en la Caja (entra a Efectivo o Nequi). Interruptor en Contabilidad.
+- [ ] **F5 · Compras para qué producto + Rentabilidad** — en Caja › Gastos (compra de insumos): producto / Varios / repartir. Cuentas › Mes: rentabilidad por producto (ventas − compras asignadas).
+- [ ] **F6 · Nómina automática** — pago por día en cada trabajador; cron en `api/` que causa ayer según el horario. Interruptor en Contabilidad.
+- [ ] **F7 · Socios, cierre semanal y préstamos** — Config: socios con %, día del cierre, préstamos en orden, reserva y bloque. Cron semanal en `api/` con el motor `computeSplit` portado y sus pruebas. Cuentas › pestaña **Socios**: semana actual, «reparto si se cerrara hoy», semanas cerradas, préstamos, y **Mi parte** (saldo a favor + «Entregar»).
+- [ ] **F8 · Reglas de Firestore** para todo lo nuevo + despliegue (con permiso).
+- [ ] **F9 · Migración completa** — script desde el PC (o con llaves): platos, insumos, recetas, infografías, existencias, ventas, compras, fiados partidos, préstamos, nómina y semanas cerradas. Verificación: saldos e inventario de Appetic = Infiniity el día del corte.
+- [ ] **F10 · Semana en paralelo** — se vende solo en Appetic; al cierre se compara con Infiniity.
+- [ ] **F11 · Infiniity de solo consulta** — POS y compras del Mirador sin escribir; sacar Mirador de `cierreSemanalAutomatico` y `causarNominaMirador`; AS/Registrar_Material sin Mirador. Luego, borrar.
 
 ---
 
@@ -117,3 +151,4 @@ Infiniity y el look de su caja, sin que los demás locales de Appetic cambien.
 - **30-nov-2026** — Investigación de las dos apps y ronda 1 entregada.
 - **30-nov-2026** — Ronda 1 rehecha con la plantilla nueva (publicada como artefacto, respuestas concretas en las ideas): la copia de la skill en Appetic estaba vieja; se igualó a la de Infiniity.
 - **30-nov-2026** — Ronda 1 respondida → D1–D12. Ronda 2 entregada.
+- **30-nov-2026** — Ronda 2 respondida → D13–D22. Cerradas las rondas; plan F0–F11 escrito.
