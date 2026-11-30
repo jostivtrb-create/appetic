@@ -181,42 +181,104 @@
 .cu-sueldo small { grid-column: 1 / -1; }
 .cu-sueldo select, .cu-sueldo input { width: 100%; }
 
-/* 🤝 Socios (F7) */
-.so { display: grid; gap: 12px; }
-.so h3 { font-size: 16px; font-weight: 900; }
-.so h4 { font-size: 13px; font-weight: 800; color: var(--text-soft); margin-top: 6px; }
-.so-mia { display: grid; gap: 2px; }
-.so-mia small { font-size: 12px; font-weight: 700; color: var(--text-soft); }
-.so-mia > b { font-size: 30px; font-weight: 900; color: var(--acc); font-variant-numeric: tabular-nums; }
-.so-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-.so-plegable { width: 100%; background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
-.so-semana { display: grid; gap: 8px; }
-.so-cifras { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.so-cifras div { padding: 10px; border-radius: 12px; background: var(--surface-2); display: grid; gap: 2px; }
-.so-cifras small { font-size: 12px; color: var(--text-soft); font-weight: 700; }
-.so-cifras b { font-size: 16px; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.so-cifras .neg b, .so b.neg { color: var(--danger, #C0392B); }
-.so b.ok { color: #1B7A43; }
-.so-lista { list-style: none; padding: 0; margin: 0; display: grid; }
-.so-lista li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); }
-.so-lista li > span { flex: 1; min-width: 0; font-weight: 700; }
-.so-lista small { color: var(--text-soft); font-weight: 500; }
-.so-lista b { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.so-negocio { color: var(--text-soft); }
-.so-cerradas { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 8px; }
-.so-cerradas li { padding: 10px; border-radius: 12px; background: var(--surface-2); display: grid; gap: 3px; }
-.so-cerradas li div { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.so-cerradas small { color: var(--text-soft); }
-.so-ajustes { display: grid; gap: 8px; }
-.so-fila { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 84px 36px; gap: 6px; align-items: center; }
-.so-fila input, .so-fila select { width: 100%; min-height: 40px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 15px; }
-.so-pct { display: flex; align-items: center; gap: 4px; }
-.so-orden { display: flex; gap: 2px; }
-.so-orden button { width: 30px; height: 34px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); cursor: pointer; }
-.so-ajustes .so-fila:has(.so-orden) { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr) minmax(0, 1fr) auto; }
-.so-dos { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
-.so-botones { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
-@media (max-width: 560px) {
-  .so-fila, .so-ajustes .so-fila:has(.so-orden) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .so-cifras b { font-size: 14px; }
+/* 🤝 Socios (F7) — con las piezas del panel (guía «Diseño de pantallas del panel» R5, R7) */
+.sx { display: grid; gap: 14px; min-width: 0; }
+.sx-card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 16px; display: grid; gap: 14px; min-width: 0; }
+.sx-cab { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.sx-cab > div { min-width: 0; }
+.sx-cab h3 { font-size: 17px; font-weight: 900; line-height: 1.25; margin: 0; }
+.sx-cab p { font-size: 13px; color: var(--text-soft); margin: 2px 0 0; line-height: 1.4; }
+
+/* Franja de cifras: celdas iguales separadas por filetes (como la cabecera de la Caja) */
+.sx-franja { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); background: var(--surface); border: 1px solid var(--border); border-radius: 20px; overflow: hidden; }
+.sx-kpi { padding: 14px 16px; display: grid; gap: 3px; align-content: center; min-width: 0; }
+.sx-kpi + .sx-kpi { border-left: 1px solid var(--border); }
+.sx-kpi small { font-size: 12px; font-weight: 800; color: var(--text-soft); text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sx-kpi b { font-size: 22px; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sx-kpi span { font-size: 12.5px; color: var(--text-soft); }
+.sx-kpi.neg b { color: var(--danger, #C0392B); }
+.sx-kpi-mia { background: var(--brand-orange-tint); }
+.sx-kpi-mia b { color: var(--brand-orange); font-size: 26px; }
+@media (max-width: 599px) {
+  .sx-franja { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sx-kpi-mia { grid-column: 1 / -1; border-bottom: 1px solid var(--border); }
+  .sx-kpi-mia + .sx-kpi { border-left: 0; }
+  .sx-kpi { padding: 12px 10px; }
+  .sx-kpi b { font-size: clamp(14px, 4.2vw, 18px); }
+  .sx-kpi small { font-size: 11px; }
+}
+
+/* Dos columnas en el PC: reparto | entregar + préstamos */
+.sx-cols { display: grid; gap: 14px; align-items: start; }
+.sx-pila { display: grid; gap: 14px; min-width: 0; }
+@media (min-width: 1100px) { .sx-cols { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); } }
+
+/* Filas de personas: inicial · nombre (y dato gris) · valor a la derecha */
+.sx-filas { list-style: none; margin: 0; padding: 0; display: grid; }
+.sx-filas li { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.sx-filas li:last-child { border-bottom: 0; }
+.sx-ini { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; font-size: 14px; background: var(--brand-orange-tint); color: var(--brand-orange); }
+.sx-nom { font-weight: 800; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sx-nom small { display: block; font-weight: 600; font-size: 12.5px; color: var(--text-soft); }
+.sx-filas b { font-size: 16px; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sx-negocio { background: var(--surface-2); margin: 4px -10px 0; padding: 10px !important; border-radius: 14px; border-bottom: 0 !important; }
+.sx-negocio .sx-ini { background: var(--surface); }
+.sx b.neg, .sx .neg { color: var(--danger, #C0392B); }
+.sx .ok { color: #1E8A4C; }
+.sx-entregar { min-height: 36px; padding: 0 12px; }
+.sx-aviso { margin: 0; padding: 10px 12px; border-radius: 12px; font-size: 13.5px; line-height: 1.4; background: #FFF8EE; color: #7A4A0B; border: 1px solid #F3D9B0; }
+.sx-nota { margin: 0; font-size: 13px; color: var(--text-soft); line-height: 1.4; }
+.sx-vacio { margin: 0; padding: 18px; text-align: center; border-radius: 14px; border: 1.5px dashed var(--border); color: var(--text-soft); font-size: 14px; }
+
+/* Préstamos con su barra de lo devuelto */
+.sx-prestamos { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.sx-prestamos li { display: grid; gap: 6px; }
+.sx-prest-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.sx-prest-cab b { font-size: 15px; font-weight: 900; }
+.sx-prest-cab span { font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sx-barra { height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.sx-barra i { display: block; height: 100%; border-radius: inherit; background: #1E8A4C; }
+.sx-prestamos small { font-size: 12.5px; color: var(--text-soft); }
+
+/* Semanas cerradas */
+.sx-plegable { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.sx-plegable b { display: block; font-size: 17px; font-weight: 900; }
+.sx-plegable small { font-size: 13px; color: var(--text-soft); }
+.sx-tabla { overflow-x: auto; }
+.sx-tabla table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.sx-tabla th { text-align: left; font-size: 12px; font-weight: 800; color: var(--text-soft); padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.sx-tabla td { padding: 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.sx-tabla td:first-child { white-space: nowrap; font-weight: 700; }
+.sx-tabla td:nth-child(2) { white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 800; }
+.sx-tabla td:last-child { color: var(--text-soft); font-size: 12.5px; }
+.sx-ajustes { justify-self: center; }
+
+/* Ajustes */
+.sx-socios { display: grid; gap: 10px; }
+.sx-socio { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 120px; gap: 10px; padding: 12px; padding-right: 48px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--border); }
+.sx-correo { grid-column: 1 / -1; }
+.sx-quitar { position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); cursor: pointer; color: var(--text-soft); }
+.sx-prestamo { grid-template-columns: 28px minmax(0, 1fr) minmax(0, 1fr); padding-right: 12px; align-items: end; }
+.sx-prestamo .sx-orden { grid-column: 2 / -1; display: flex; gap: 6px; justify-content: flex-end; }
+.sx-orden-n { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; font-size: 13px; background: var(--brand-orange); color: #fff; align-self: center; }
+.sx-orden button { width: 36px; height: 34px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; font-size: 15px; }
+.sx-orden button:disabled { opacity: .35; cursor: default; }
+.sx-agregar { padding: 12px; border-radius: 16px; border: 2px dashed var(--border); background: none; font: inherit; font-weight: 800; color: var(--brand-orange); cursor: pointer; }
+.sx-agregar:hover { border-color: var(--brand-orange-soft); background: var(--brand-orange-tint); }
+.sx-suma { position: relative; display: flex; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); overflow: hidden; font-size: 13.5px; color: var(--text-soft); }
+.sx-suma span { position: relative; z-index: 1; }
+.sx-suma b { color: var(--text); }
+.sx-suma i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--brand-orange-tint); }
+.sx-suma.neg b { color: var(--danger, #C0392B); }
+.sx-dias { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.sx-dias button { min-height: 44px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface); font: inherit; font-weight: 800; cursor: pointer; }
+.sx-dias button.on { border-color: var(--brand-orange); background: var(--brand-orange-tint); color: var(--brand-orange); }
+.sx-botones { display: flex; justify-content: flex-end; gap: 10px; }
+.sx-botones .pv-cobrar { width: auto; padding-inline: 28px; }
+@media (max-width: 480px) {
+  .sx-socio { grid-template-columns: minmax(0, 1fr) 96px; }
+  .sx-prestamo { grid-template-columns: 28px minmax(0, 1fr); }
+  .sx-prestamo .pp-campo:nth-of-type(2) { grid-column: 2; }
+  .sx-dias button { min-height: 40px; font-size: 13px; }
+  .sx-botones .pv-cobrar { flex: 1; }
 }

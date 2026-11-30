@@ -5,6 +5,7 @@ import { cuentasDe, cuentaEfectivo, emojiCuenta, cuentasParaPagar } from '../../
 import { motivoErrorCuentas } from '../../services/cuentas'
 import { conTope } from '../../utils/conTope'
 import { DIAS } from '../../utils/horarioSemana'
+import { diaSemana } from '../../utils/nominaAuto'
 import {
   armarCierre, desdeSemana, cuentaEntregar, nombresEntregar, deudaPrestamos, abonadoPorPrestamo, RESERVA, BLOQUE,
 } from '../../utils/socios'
@@ -53,88 +54,127 @@ export default function CuentasSocios({ local, api, saldos, usuario, demo, onUpd
     return <AjustesSocios local={local} onUpdate={onUpdate} onCerrar={(cfg.personas || []).length ? () => setAjustes(false) : null} />
   }
 
+  // El próximo cierre: el siguiente «diaCierre» desde hoy (de madrugada cierra hasta el día anterior).
+  const proximo = (() => { let d = sumarDias(hoy, 1); for (let i = 0; i < 7 && diaSemana(d) !== (cfg.diaCierre || 'mie'); i++) d = sumarDias(d, 1); return d })()
+  const miParte = yo && semana ? semana.reparto.find(r => r.id === yo.id)?.parte || 0 : 0
+  const perdida = semana && semana.resultado < 0
+
   return (
-    <div className="pv-panel cu-panel so">
-      {yo && (
-        <section className="pv-card so-mia">
-          <small>Tu parte por entregar</small>
-          <b>{cop(Math.max(0, miDeuda))}</b>
-          {semana && <span className="pv-nota">Esta semana, si se cerrara hoy: <b>{cop(semana.reparto.find(r => r.id === yo.id)?.parte || 0)}</b></span>}
-        </section>
-      )}
+    <div className="sx">
+      {/* La semana en una franja pareja (como la cabecera de la Caja) */}
+      <section className="sx-franja" aria-label="La semana">
+        {yo && <div className="sx-kpi sx-kpi-mia"><small>Tu parte por entregar</small><b>{cop(Math.max(0, miDeuda))}</b><span>{semana ? `+ ${cop(miParte)} esta semana` : '…'}</span></div>}
+        <div className="sx-kpi"><small>Vendido</small><b>{semana ? cop(semana.ventas) : '…'}</b></div>
+        <div className="sx-kpi"><small>Costos</small><b>{semana ? cop(semana.costos) : '…'}</b></div>
+        <div className={`sx-kpi${perdida ? ' neg' : ''}`}><small>Ganancia</small><b>{semana ? cop(semana.resultado) : '…'}</b></div>
+      </section>
 
-      <section className="pv-card so-semana">
-        <div className="so-cab">
-          <h3>{desde >= hoy ? 'La semana empieza hoy' : `Semana desde el ${etiquetaJornada(desde, hoy).toLowerCase()}`}</h3>
-          <span className="pv-nota">Se cierra sola cada {diaTxt} de madrugada</span>
-        </div>
-        {!semana ? <p className="pv-vacio">Calculando…</p> : (
-          <>
-            <div className="so-cifras">
-              <div><small>Vendido</small><b>{cop(semana.ventas)}</b></div>
-              <div><small>Costos</small><b>{cop(semana.costos)}</b></div>
-              <div className={semana.resultado < 0 ? 'neg' : ''}><small>Ganancia</small><b>{cop(semana.resultado)}</b></div>
-            </div>
-            <h4>Reparto si se cerrara hoy</h4>
-            <ul className="so-lista">
-              {semana.reparto.map(r => (
-                <li key={r.id}><span>{r.nombre} <small>{pctTxt(r.pct)}</small></span><b>{cop(r.parte)}</b></li>
-              ))}
-              <li className="so-negocio"><span>Queda en el negocio</span><b>{cop(semana.negocio)}</b></li>
-            </ul>
-            {semana.retenidoPorDeuda && <p className="cb-aviso">Mientras se deban préstamos, la parte de los socios ({cop(semana.desviado)}) se queda en el negocio para pagarlos más rápido.</p>}
-            {semana.modoRecuperacion && !semana.retenidoPorDeuda && <p className="cb-aviso">El negocio venía en rojo: {cop(semana.desviado)} de los socios se quedan para recuperarlo.</p>}
-            {semana.abonos.length > 0 && <p className="pv-nota">Al cerrar se abonarían {semana.abonos.map(a => `${cop(a.abona)} a ${a.nombre}`).join(' y ')}.</p>}
-            {demo && (
-              <button type="button" className="pv-link" onClick={() => api._cerrarDemo({ ...armarCierre({ local, desde, hasta: sumarDias(hoy, -1) < desde ? hoy : sumarDias(hoy, -1), resumenes, saldos, cierresPrevios: cierres }) })}>
-                🧪 Cerrar la semana ahora (solo vista previa)
-              </button>
+      <div className="sx-cols">
+        <section className="sx-card">
+          <header className="sx-cab">
+            <span className="pp-tile" aria-hidden="true">🤝</span>
+            <div><h3>Reparto si se cerrara hoy</h3><p>{desde >= hoy ? 'La semana empieza hoy' : `Desde el ${etiquetaJornada(desde, hoy).toLowerCase()}`} · cierra solo el {etiquetaJornada(proximo, hoy).toLowerCase()} de madrugada</p></div>
+          </header>
+          {!semana ? <p className="pv-vacio">Calculando…</p> : (
+            <>
+              <ul className="sx-filas">
+                {semana.reparto.map(r => (
+                  <li key={r.id}>
+                    <span className="sx-ini" aria-hidden="true">{r.nombre[0]?.toUpperCase()}</span>
+                    <span className="sx-nom">{r.nombre}<small>{pctTxt(r.pct)}</small></span>
+                    <b>{cop(r.parte)}</b>
+                  </li>
+                ))}
+                <li className="sx-negocio">
+                  <span className="sx-ini" aria-hidden="true">🏪</span>
+                  <span className="sx-nom">Queda en el negocio</span>
+                  <b className={semana.negocio < 0 ? 'neg' : ''}>{cop(semana.negocio)}</b>
+                </li>
+              </ul>
+              {perdida && <p className="sx-aviso">Esta semana va en pérdida: a los socios no les toca nada y la pérdida la asume el negocio.</p>}
+              {!perdida && semana.retenidoPorDeuda && <p className="sx-aviso">Mientras se deban préstamos, la parte de los socios ({cop(semana.desviado)}) se queda en el negocio para pagarlos más rápido.</p>}
+              {!perdida && semana.modoRecuperacion && !semana.retenidoPorDeuda && <p className="sx-aviso">El negocio venía en rojo: {cop(semana.desviado)} de los socios se quedan para recuperarlo.</p>}
+              {semana.abonos.length > 0 && <p className="sx-nota">Al cerrar se abonarían {semana.abonos.map(a => `${cop(a.abona)} a ${a.nombre}`).join(' y ')}.</p>}
+              {demo && (
+                <button type="button" className="pp-btn" onClick={() => api._cerrarDemo({ ...armarCierre({ local, desde, hasta: sumarDias(hoy, -1) < desde ? hoy : sumarDias(hoy, -1), resumenes, saldos, cierresPrevios: cierres }) })}>
+                  🧪 Cerrar la semana ahora (solo vista previa)
+                </button>
+              )}
+            </>
+          )}
+        </section>
+
+        <div className="sx-pila">
+          <section className="sx-card">
+            <header className="sx-cab">
+              <span className="pp-tile" aria-hidden="true">💵</span>
+              <div><h3>Por entregar</h3><p>Lo que ya le toca a cada uno y no se le ha dado</p></div>
+            </header>
+            {!porEntregar.length ? <p className="sx-vacio">No se le debe nada a nadie.</p> : (
+              <ul className="sx-filas">
+                {porEntregar.map(p => (
+                  <li key={p.id}>
+                    <span className="sx-ini" aria-hidden="true">{p.nombre[0]?.toUpperCase()}</span>
+                    <span className="sx-nom">{p.nombre}<small>{cop(p.debe)}</small></span>
+                    <button type="button" className="pp-btn sx-entregar" onClick={() => setEntregando(p)}>Entregar</button>
+                  </li>
+                ))}
+              </ul>
             )}
-          </>
-        )}
-      </section>
+          </section>
 
-      <section className="pv-card so-entregar">
-        <h3>Por entregar</h3>
-        {!porEntregar.length ? <p className="pv-vacio">No se le debe nada a nadie.</p> : (
-          <ul className="so-lista">
-            {porEntregar.map(p => (
-              <li key={p.id}><span>{p.nombre}</span><b>{cop(p.debe)}</b>
-                <button type="button" className="pv-mandar" onClick={() => setEntregando(p)}>Entregar</button></li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      {prestamos.length > 0 && (
-        <section className="pv-card">
-          <h3>Préstamos al local</h3>
-          <ul className="so-lista">
-            {prestamos.map(p => <li key={p.id}><span>{p.nombre}<small> · prestó {cop(p.monto)}</small></span><b className={p.debe ? 'neg' : 'ok'}>{p.debe ? `debe ${cop(p.debe)}` : 'pagado ✓'}</b></li>)}
-          </ul>
-          <p className="pv-nota">Cada cierre deja {cop(cfg.reserva ?? RESERVA)} para surtir y abona lo que sobre en bloques de {cop(cfg.bloque ?? BLOQUE)}, en orden. Se debe en total {cop(deudaTotal)}.</p>
-        </section>
-      )}
+          {prestamos.length > 0 && (
+            <section className="sx-card">
+              <header className="sx-cab">
+                <span className="pp-tile" aria-hidden="true">🏦</span>
+                <div><h3>Préstamos al local</h3><p>Se debe {cop(deudaTotal)} · se abona solo en cada cierre</p></div>
+              </header>
+              <ul className="sx-prestamos">
+                {prestamos.map(p => {
+                  const pagado = Math.max(0, (Number(p.prestadoOriginal ?? p.monto) || 0) - p.debe)
+                  const tot = Number(p.prestadoOriginal ?? p.monto) || 1
+                  return (
+                    <li key={p.id}>
+                      <div className="sx-prest-cab"><b>{p.nombre}</b><span className={p.debe ? 'neg' : 'ok'}>{p.debe ? `debe ${cop(p.debe)}` : 'pagado ✓'}</span></div>
+                      <div className="sx-barra" aria-hidden="true"><i style={{ width: `${Math.min(100, pagado / tot * 100)}%` }} /></div>
+                      <small>Prestó {cop(tot)}{pagado ? ` · devuelto ${cop(pagado)}` : ''}</small>
+                    </li>
+                  )
+                })}
+              </ul>
+              <p className="sx-nota">Cada cierre deja {cop(cfg.reserva ?? RESERVA)} para surtir y abona lo que sobre en bloques de {cop(cfg.bloque ?? BLOQUE)}, en orden.</p>
+            </section>
+          )}
+        </div>
+      </div>
 
       {cierres.length > 0 && (
-        <section className="pv-card">
-          <button type="button" className="so-cab so-plegable" onClick={() => setVerCerradas(v => !v)} aria-expanded={verCerradas}>
-            <h3>Semanas cerradas ({cierres.length})</h3><span aria-hidden="true">{verCerradas ? '▲' : '▼'}</span>
+        <section className="sx-card">
+          <button type="button" className="sx-plegable" onClick={() => setVerCerradas(v => !v)} aria-expanded={verCerradas}>
+            <span className="pp-tile" aria-hidden="true">🗓️</span>
+            <span><b>Semanas cerradas</b><small>{cierres.length} {cierres.length === 1 ? 'semana' : 'semanas'}</small></span>
+            <span aria-hidden="true">{verCerradas ? '▲' : '▼'}</span>
           </button>
           {verCerradas && (
-            <ul className="so-cerradas">
-              {cierres.map(c => (
-                <li key={c.id}>
-                  <div><b>{etiquetaJornada(c.desde, hoy)} – {etiquetaJornada(c.hasta, hoy)}</b><span>Ganancia {cop(c.resultado)}</span></div>
-                  <small>{(c.reparto || []).map(r => `${r.nombre} ${cop(r.parte)}`).join(' · ')}{(c.abonos || []).length ? ` · abonos: ${c.abonos.map(a => `${a.nombre} ${cop(a.abona)}`).join(', ')}` : ''}</small>
-                </li>
-              ))}
-            </ul>
+            <div className="sx-tabla">
+              <table>
+                <thead><tr><th>Semana</th><th>Ganancia</th><th>Reparto</th></tr></thead>
+                <tbody>
+                  {cierres.map(c => (
+                    <tr key={c.id}>
+                      <td>{c.desde ? `${etiquetaJornada(c.desde, hoy)} – ` : 'Hasta '}{etiquetaJornada(c.hasta, hoy)}</td>
+                      <td className={c.resultado < 0 ? 'neg' : ''}>{cop(c.resultado || 0)}</td>
+                      <td>{(c.reparto || []).filter(r => r.parte).map(r => `${r.nombre.split(' ')[0]} ${cop(r.parte)}`).join(' · ') || '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </section>
       )}
 
-      <button type="button" className="pv-link" onClick={() => setAjustes(true)}>⚙️ Socios, porcentajes y préstamos</button>
+      <button type="button" className="pp-btn sx-ajustes" onClick={() => setAjustes(true)}>⚙️ Socios, porcentajes y préstamos</button>
 
       {entregando && <Entregar local={local} api={api} usuario={usuario} persona={entregando} onCerrar={() => setEntregando(null)} />}
     </div>
@@ -180,13 +220,14 @@ function Entregar({ local, api, usuario, persona, onCerrar }) {
 function AjustesSocios({ local, onUpdate, onCerrar }) {
   const cfg = local.socios || {}
   const nuevoId = () => Math.random().toString(36).slice(2, 8)
-  const [personas, setPersonas] = useState(() => (cfg.personas || []).map(p => ({ ...p, pct: String(p.pct ?? '') })))
+  const [personas, setPersonas] = useState(() => (cfg.personas || []).map(p => ({ ...p, pct: String(p.pct ?? '').replace('.', ',') })))
   const [prestamos, setPrestamos] = useState(() => (cfg.prestamos || []).map(p => ({ ...p, monto: String(p.monto ?? '') })))
   const [diaCierre, setDiaCierre] = useState(cfg.diaCierre || 'mie')
   const [reserva, setReserva] = useState(String(cfg.reserva ?? RESERVA))
   const [bloque, setBloque] = useState(String(cfg.bloque ?? BLOQUE))
   const [estado, setEstado] = useState('')
-  const suma = personas.reduce((a, p) => a + (Number(String(p.pct).replace(',', '.')) || 0), 0)
+  const pct = v => Number(String(v).replace(',', '.')) || 0
+  const suma = personas.reduce((a, p) => a + pct(p.pct), 0)
   const malo = suma > 100 || personas.some(p => !p.nombre.trim()) || prestamos.some(p => !p.nombre.trim() || !numero(p.monto))
   async function guardar() {
     if (malo) return
@@ -195,8 +236,11 @@ function AjustesSocios({ local, onUpdate, onCerrar }) {
       await onUpdate({ socios: {
         ...cfg, activo: true, diaCierre,
         desde: cfg.desde || jornadaDe(Date.now(), local.horario),
-        personas: personas.map(p => ({ id: p.id, nombre: p.nombre.trim(), email: (p.email || '').trim().toLowerCase(), pct: Number(String(p.pct).replace(',', '.')) || 0 })),
-        prestamos: prestamos.map(p => ({ id: p.id, aQuien: p.aQuien || `pr_${p.id}`, nombre: p.nombre.trim(), monto: numero(p.monto) })),
+        personas: personas.map(p => ({ id: p.id, nombre: p.nombre.trim(), email: (p.email || '').trim().toLowerCase(), pct: pct(p.pct) })),
+        prestamos: prestamos.map(p => {
+          const socio = personas.find(s => s.nombre.trim().toLowerCase() === p.nombre.trim().toLowerCase())
+          return { id: p.id, aQuien: socio?.id || (p.aQuien && !personas.some(s => s.id === p.aQuien) ? p.aQuien : `pr_${p.id}`), nombre: p.nombre.trim(), monto: numero(p.monto), ...(p.prestadoOriginal ? { prestadoOriginal: p.prestadoOriginal } : {}) }
+        }),
         reserva: numero(reserva), bloque: numero(bloque) || BLOQUE,
       } })
       setEstado('ok')
@@ -207,57 +251,69 @@ function AjustesSocios({ local, onUpdate, onCerrar }) {
   const cambiarL = (i, c) => setPrestamos(l => l.map((p, k) => k === i ? { ...p, ...c } : p))
   const mover = (i, d) => setPrestamos(l => { const n = [...l]; const [x] = n.splice(i, 1); n.splice(i + d, 0, x); return n })
   return (
-    <div className="pv-panel cu-panel so">
-      <section className="pv-card so-ajustes">
-        <h3>Socios y su parte de la ganancia</h3>
-        <p className="pv-nota">Cada semana, de la ganancia, a cada socio le toca su %. Lo que no se reparte queda en el negocio. Con su correo, cada uno ve su parte al entrar.</p>
-        {personas.map((p, i) => (
-          <div key={p.id} className="so-fila">
-            <input placeholder="Nombre" value={p.nombre} onChange={e => cambiarP(i, { nombre: e.target.value })} />
-            <input placeholder="Correo de Google (opcional)" type="email" value={p.email || ''} onChange={e => cambiarP(i, { email: e.target.value })} />
-            <label className="so-pct"><input inputMode="decimal" value={p.pct} onChange={e => cambiarP(i, { pct: e.target.value.replace(/[^\d.,]/g, '') })} /><span>%</span></label>
-            <button type="button" className="pv-x-mini" aria-label={`Quitar a ${p.nombre}`} onClick={() => setPersonas(l => l.filter((_, k) => k !== i))}>✕</button>
-          </div>
-        ))}
-        <button type="button" className="pv-link" onClick={() => setPersonas(l => [...l, { id: nuevoId(), nombre: '', email: '', pct: '' }])}>＋ Agregar socio</button>
-        <p className={`pv-nota${suma > 100 ? ' cu-error' : ''}`}>Socios: {pctTxt(suma)} · Queda en el negocio: {pctTxt(Math.max(0, 100 - suma))}</p>
+    <div className="sx">
+      <section className="sx-card">
+        <header className="sx-cab">
+          <span className="pp-tile" aria-hidden="true">🤝</span>
+          <div><h3>Socios y su parte</h3><p>De la ganancia de cada semana, a cada uno le toca su %. Lo que no se reparte queda en el negocio.</p></div>
+        </header>
+        <div className="sx-socios">
+          {personas.map((p, i) => (
+            <div key={p.id} className="sx-socio">
+              <label className="pp-campo"><span>Nombre</span><input value={p.nombre} onChange={e => cambiarP(i, { nombre: e.target.value })} /></label>
+              <label className="pp-campo sx-pct"><span>Su parte</span><div className="pp-plata"><input inputMode="decimal" value={p.pct} onChange={e => cambiarP(i, { pct: e.target.value.replace(/[^\d.,]/g, '') })} /><i>%</i></div></label>
+              <label className="pp-campo sx-correo"><span>Correo de Google <small>(para que vea su parte)</small></span><input type="email" value={p.email || ''} onChange={e => cambiarP(i, { email: e.target.value })} /></label>
+              <button type="button" className="sx-quitar" aria-label={`Quitar a ${p.nombre}`} onClick={() => setPersonas(l => l.filter((_, k) => k !== i))}>✕</button>
+            </div>
+          ))}
+          <button type="button" className="sx-agregar" onClick={() => setPersonas(l => [...l, { id: nuevoId(), nombre: '', email: '', pct: '' }])}>＋ Agregar socio</button>
+        </div>
+        <div className={`sx-suma${suma > 100 ? ' neg' : ''}`}>
+          <span>Socios <b>{pctTxt(suma)}</b></span><span>Negocio <b>{pctTxt(Math.max(0, 100 - suma))}</b></span>
+          <i style={{ width: `${Math.min(100, suma)}%` }} aria-hidden="true" />
+        </div>
       </section>
 
-      <section className="pv-card so-ajustes">
-        <h3>Cierre de la semana</h3>
-        <label className="cb-campo"><span>Se cierra cada</span>
-          <select value={diaCierre} onChange={e => setDiaCierre(e.target.value)}>{DIAS.map(d => <option key={d.id} value={d.id}>{d.largo} (de madrugada)</option>)}</select>
-        </label>
+      <section className="sx-card">
+        <header className="sx-cab">
+          <span className="pp-tile" aria-hidden="true">🗓️</span>
+          <div><h3>Cierre de la semana</h3><p>Se cierra solo ese día de madrugada, con la semana que terminó el día anterior.</p></div>
+        </header>
+        <div className="sx-dias" role="radiogroup" aria-label="Día del cierre">
+          {DIAS.map(d => <button key={d.id} type="button" role="radio" aria-checked={diaCierre === d.id} className={diaCierre === d.id ? 'on' : ''} onClick={() => setDiaCierre(d.id)}>{d.corto}</button>)}
+        </div>
       </section>
 
-      <section className="pv-card so-ajustes">
-        <h3>Préstamos al local</h3>
-        <p className="pv-nota">Mientras se deba algo, la parte de los socios se queda en el negocio. En cada cierre se deja la reserva para surtir y lo que sobre se abona en bloques, al primero de la lista primero.</p>
-        {prestamos.map((p, i) => (
-          <div key={p.id} className="so-fila">
-            <select value={p.aQuien && !p.aQuien.startsWith('pr_') ? p.aQuien : ''} onChange={e => { const s = personas.find(x => x.id === e.target.value); cambiarL(i, { aQuien: e.target.value || `pr_${p.id}`, nombre: s ? s.nombre : p.nombre }) }}>
-              <option value="">Otra persona</option>
-              {personas.map(s => <option key={s.id} value={s.id}>{s.nombre || 'Socio'}</option>)}
-            </select>
-            <input placeholder="¿Quién prestó?" value={p.nombre} onChange={e => cambiarL(i, { nombre: e.target.value })} />
-            <input inputMode="numeric" placeholder="Cuánto prestó" value={p.monto ? cop(numero(p.monto)) : ''} onChange={e => cambiarL(i, { monto: e.target.value })} />
-            <span className="so-orden">
-              <button type="button" disabled={i === 0} onClick={() => mover(i, -1)} aria-label="Subir">↑</button>
-              <button type="button" disabled={i === prestamos.length - 1} onClick={() => mover(i, 1)} aria-label="Bajar">↓</button>
-              <button type="button" onClick={() => setPrestamos(l => l.filter((_, k) => k !== i))} aria-label="Quitar">✕</button>
-            </span>
-          </div>
-        ))}
-        <button type="button" className="pv-link" onClick={() => setPrestamos(l => [...l, { id: nuevoId(), aQuien: '', nombre: '', monto: '' }])}>＋ Agregar préstamo</button>
-        <div className="so-dos">
-          <label className="cb-campo"><span>Siempre queda para surtir</span><input inputMode="numeric" value={reserva ? cop(numero(reserva)) : ''} onChange={e => setReserva(e.target.value)} /></label>
-          <label className="cb-campo"><span>Se abona en bloques de</span><input inputMode="numeric" value={bloque ? cop(numero(bloque)) : ''} onChange={e => setBloque(e.target.value)} /></label>
+      <section className="sx-card">
+        <header className="sx-cab">
+          <span className="pp-tile" aria-hidden="true">🏦</span>
+          <div><h3>Préstamos al local</h3><p>Mientras se deba algo, la parte de los socios se queda en el negocio. Se pagan en orden: el primero de la lista, primero.</p></div>
+        </header>
+        <datalist id="sx-socios">{personas.map(s => <option key={s.id} value={s.nombre} />)}</datalist>
+        <div className="sx-socios">
+          {prestamos.map((p, i) => (
+            <div key={p.id} className="sx-socio sx-prestamo">
+              <span className="sx-orden-n">{i + 1}</span>
+              <label className="pp-campo"><span>¿Quién prestó?</span><input list="sx-socios" value={p.nombre} onChange={e => cambiarL(i, { nombre: e.target.value })} /></label>
+              <label className="pp-campo"><span>Lo que falta pagarle</span><div className="pp-plata"><i>$</i><input inputMode="numeric" value={p.monto ? numero(p.monto).toLocaleString('es-CO') : ''} onChange={e => cambiarL(i, { monto: e.target.value })} /></div></label>
+              <div className="sx-orden">
+                <button type="button" disabled={i === 0} onClick={() => mover(i, -1)} aria-label="Pagarle antes">↑</button>
+                <button type="button" disabled={i === prestamos.length - 1} onClick={() => mover(i, 1)} aria-label="Pagarle después">↓</button>
+                <button type="button" onClick={() => setPrestamos(l => l.filter((_, k) => k !== i))} aria-label="Quitar">✕</button>
+              </div>
+            </div>
+          ))}
+          <button type="button" className="sx-agregar" onClick={() => setPrestamos(l => [...l, { id: nuevoId(), aQuien: '', nombre: '', monto: '' }])}>＋ Agregar préstamo</button>
+        </div>
+        <div className="pp-fila">
+          <label className="pp-campo"><span>Siempre queda para surtir</span><div className="pp-plata"><i>$</i><input inputMode="numeric" value={reserva ? numero(reserva).toLocaleString('es-CO') : ''} onChange={e => setReserva(e.target.value)} /></div></label>
+          <label className="pp-campo"><span>Se abona en bloques de</span><div className="pp-plata"><i>$</i><input inputMode="numeric" value={bloque ? numero(bloque).toLocaleString('es-CO') : ''} onChange={e => setBloque(e.target.value)} /></div></label>
         </div>
       </section>
 
       {estado === 'error' && <p className="pv-error" role="alert">No se pudo guardar. Revisa el internet.</p>}
-      <div className="so-botones">
-        {onCerrar && <button type="button" className="pv-mandar" onClick={onCerrar}>Cancelar</button>}
+      <div className="sx-botones">
+        {onCerrar && <button type="button" className="pp-btn" onClick={onCerrar}>Cancelar</button>}
         <button type="button" className="pv-cobrar" disabled={malo || estado === 'guardando'} onClick={guardar}>
           {estado === 'guardando' ? 'Guardando…' : suma > 100 ? 'Los % pasan de 100' : 'Guardar'}
         </button>
