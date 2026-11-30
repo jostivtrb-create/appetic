@@ -5,7 +5,7 @@
 
 - **Tarea:** Sacar la cafetería (Mirador el Monumento / «All In · Café Bar Mirador», antes La Catrina) de Registro-Infiniity y montarla en Appetic, autosuficiente, sin perder funciones y llevando el diseño de su caja sin romper lo genérico de Appetic.
 - **Inicio:** 30 de noviembre de 2026
-- **Estado:** 🟢 En producción (`main`, 30-nov) con los datos migrados · faltan: reglas de Firestore (permiso IAM), semana en paralelo, Infiniity de solo consulta
+- **Estado:** 🟢 En producción (`main`, 30-nov) con los datos migrados · faltan: semana en paralelo e Infiniity de solo consulta
 - **Proyecto:** `appetic` (destino) · `Registro-Infiniity` (origen)
 
 ---
@@ -139,7 +139,7 @@ Cada fase se construye en la rama `claude/happy-mccarthy-7kkjsb`, con `npm run b
 - [x] **F5 · Compras para qué producto + Rentabilidad** — en Caja › Gastos (compra de insumos): producto / Varios / repartir. Cuentas › Mes: rentabilidad por producto (ventas − compras asignadas).
 - [x] **F6 · Nómina automática** — pago por día en cada trabajador; cron en `api/` que causa ayer según el horario. Interruptor en Contabilidad.
 - [x] **F7 · Socios, cierre semanal y préstamos** — Config: socios con %, día del cierre, préstamos en orden, reserva y bloque. Cron semanal en `api/` con el motor `computeSplit` portado y sus pruebas. Cuentas › pestaña **Socios**: semana actual, «reparto si se cerrara hoy», semanas cerradas, préstamos, y **Mi parte** (saldo a favor + «Entregar»).
-- [~] **F8 · Reglas de Firestore** (escritas en `firestore.rules`: `fiados`, `cierres`, abonos del cajero · falta desplegarlas, con permiso) para todo lo nuevo + despliegue (con permiso).
+- [x] **F8 · Reglas de Firestore** (desplegadas el 30-nov) para todo lo nuevo + despliegue (con permiso).
 - [x] **F9 · Migración completa** (aplicada el 30-nov) — script desde el PC (o con llaves): platos, insumos, recetas, infografías, existencias, ventas, compras, fiados partidos, préstamos, nómina y semanas cerradas. Verificación: saldos e inventario de Appetic = Infiniity el día del corte.
 - [ ] **F10 · Semana en paralelo** — se vende solo en Appetic; al cierre se compara con Infiniity.
 - [ ] **F11 · Infiniity de solo consulta** — POS y compras del Mirador sin escribir; sacar Mirador de `cierreSemanalAutomatico` y `causarNominaMirador`; AS/Registrar_Material sin Mirador. Luego, borrar.
@@ -176,3 +176,4 @@ Cada fase se construye en la rama `claude/happy-mccarthy-7kkjsb`, con `npm run b
 - **Problema y decisión (Stiven):** el fiado contado solo con ventas y abonos de la cafetería salía inflado: en Infiniity cada persona tiene una sola cuenta y varios pagaron por otro lado. Regla: **nadie le debe a la cafetería más de lo que debe en total en Infiniity** (el script lo hace solo).
 - **Problema:** un préstamo de socio estaba en su cuenta personal, no en la de socio: ahora se empareja por nombre.
 - **Bloqueo:** la llave de servicio de Appetic no puede desplegar reglas (403 en firebaserules). Falta darle el rol «Administrador de reglas de Firebase» en IAM, o desplegarlas desde el PC.
+- **30-nov-2026** — Stiven le dio a la cuenta de servicio de Appetic el rol «Administrador de reglas de Firebase»; reglas desplegadas (`firestore.rules`). Llaves borradas de la sesión.
