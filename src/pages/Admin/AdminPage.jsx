@@ -497,7 +497,7 @@ export default function AdminPage() {
       {/* 📡 Sin red, la cocina seguiría mostrando la fila vieja y el mesero creería que envió. */}
       {!enLinea && (
         <div className="admin-sin-red" role="alert">
-          📡 <strong>Sin conexión.</strong> Lo que ves puede no estar al día y lo que mandes sale cuando vuelva la señal.
+          📡 <strong>Sin señal.</strong> Puedes seguir vendiendo: las ventas y los gastos quedan guardados en este aparato y se suben solos cuando vuelva. Lo de otros aparatos puede no estar al día.
         </div>
       )}
 

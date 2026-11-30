@@ -40,6 +40,14 @@ import {
 
 export const POR_PAGINA = 20
 
+// 📡 Sin señal (F3): ventas y gastos se escriben en un LOTE que Firestore guarda en el aparato y sube
+// al volver la señal (las transacciones necesitan al servidor y sin red fallan). Con red se sigue
+// usando la transacción, que es la que evita cobrar dos veces la misma cuenta desde dos cajas.
+export const sinSenal = () => typeof navigator !== 'undefined' && navigator.onLine === false
+function subirCuandoVuelva(lote, que) {
+  lote.commit().catch(e => console.warn(`No se pudo subir ${que} anotado sin señal`, e))
+}
+
 // ─────────────────────────────── Motor Firestore ───────────────────────────────
 
 // { a: 3, b: { c: -2, nombre: 'x' } } → los números se vuelven increment() (los textos quedan).
@@ -77,6 +85,15 @@ function firestoreApi(localId) {
       const id = datos.id || doc(col('ventas')).id
       const refVenta = doc(col('ventas'), id)
       const refs = (datos.comandas || []).map(c => comandaRef(c.id))
+      if (sinSenal()) {
+        const lote = writeBatch(db)
+        lote.set(refVenta, { ...v, en: serverTimestamp(), sinSenal: true })
+        aplicar(lote, v.jornada, deltaVenta(v, 1), saldosVenta(v, 1))
+        if (v.inventario) aplicarConsumoEn(lote, localId, v.inventario, -1)
+        for (const r of refs) lote.update(r, { porCobrar: false, cobradaEn: serverTimestamp(), cobradaPor: por, ventaId: id })
+        subirCuandoVuelva(lote, 'la venta')
+        return id
+      }
       await runTransaction(db, async tx => {
         const [yaEsta, ...snaps] = await Promise.all([tx.get(refVenta), ...refs.map(r => tx.get(r))])
         if (yaEsta.exists()) return
@@ -139,6 +156,13 @@ function firestoreApi(localId) {
     async registrarMovimiento(datos, por, local) {
       const m = armarMovimiento(datos, por, local)
       const ref = datos.id ? doc(col('movimientos'), datos.id) : doc(col('movimientos'))
+      if (sinSenal()) {
+        const lote = writeBatch(db)
+        lote.set(ref, { ...m, en: serverTimestamp(), sinSenal: true })
+        aplicar(lote, m.jornada, deltaMovimiento(m, 1), saldosMovimiento(m, 1), esPrivado(m))
+        subirCuandoVuelva(lote, 'el movimiento')
+        return
+      }
       await runTransaction(db, async tx => {
         if ((await tx.get(ref)).exists()) return
         tx.set(ref, { ...m, en: serverTimestamp() })

@@ -350,7 +350,7 @@ export default function CajaVender({ local, productos, api, cuentasApi, demo, us
     comandaDelCobro.current = null
     ventaDelCobro.current = null
     if (turno) setTurnoDado({ turno, nombre: grupo?.destino?.nombre || '' })
-    else avisar(`✓ ${cobro.titulo}: venta de ${cop(neto)} registrada`)
+    else avisar(`✓ ${cobro.titulo}: venta de ${cop(neto)} registrada${navigator.onLine === false ? ' · sin señal, se sube al volver' : ''}`)
     avisarDemo('cobrada')
     onVenta?.()
     setCobro(null)

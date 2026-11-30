@@ -1,7 +1,7 @@
 // 🔥 Inicialización de Firebase (Appetic)
 // Las claves vienen de variables de entorno (.env) — ver .env.example
 import { initializeApp } from 'firebase/app'
-import { getFirestore } from 'firebase/firestore'
+import { initializeFirestore, persistentLocalCache, persistentSingleTabManager, memoryLocalCache } from 'firebase/firestore'
 import { getStorage } from 'firebase/storage'
 import { getAuth, GoogleAuthProvider, setPersistence, browserLocalPersistence } from 'firebase/auth'
 
@@ -16,7 +16,17 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig)
 
-export const db = getFirestore(app)
+// 📡 Vender sin señal (guía «Cafetería en Appetic» D9 · F3): en el PANEL, Firestore guarda una copia
+// en el aparato y deja anotar ventas y gastos sin internet; se suben solas al volver la señal.
+// Una sola pestaña (sin «tab manager» compartido: lección de TodyPan / Solucion_Ingreso); si el
+// panel ya está abierto en otra pestaña, esta queda en memoria como antes. El menú de los clientes
+// no cambia (sigue en memoria).
+const enPanel = typeof window !== 'undefined' && /\/admin(\/|$)/.test(window.location.pathname)
+function cacheLocal() {
+  if (!enPanel) return memoryLocalCache()
+  try { return persistentLocalCache({ tabManager: persistentSingleTabManager({}) }) } catch { return memoryLocalCache() }
+}
+export const db = initializeFirestore(app, { localCache: cacheLocal() })
 export const storage = getStorage(app)
 export const auth = getAuth(app)
 export const googleProvider = new GoogleAuthProvider()
