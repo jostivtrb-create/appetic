@@ -3,6 +3,7 @@ import { cop } from '../../utils/money'
 import { cuentasDe, emojiCuenta } from '../../utils/cuentasDinero'
 import { motivoErrorCuentas } from '../../services/cuentas'
 import { conTope } from '../../utils/conTope'
+import { CUENTA_FIADO, usaFiado, clienteDe, esFiado } from '../../utils/fiado'
 import './Cobro.css'
 
 // 💵 VENTANA DE COBRO (guía «Cuentas del negocio», D11 + D27). La usan la Caja (Cobrar ya), las
@@ -22,15 +23,17 @@ import './Cobro.css'
 const BILLETES = [10000, 20000, 50000, 100000]
 const numero = t => Number(String(t).replace(/\D/g, '')) || 0
 
-export default function Cobro({ local, titulo, detalle, total, sugerida, onConfirmar, onCerrar, modo = 'cobrar', pagosIniciales = null }) {
+export default function Cobro({ local, titulo, detalle, total, sugerida, onConfirmar, onCerrar, modo = 'cobrar', pagosIniciales = null, deudores = [] }) {
   const cambiar = modo === 'cambiar'
-  const cuentas = useMemo(() => cuentasDe(local), [local])
+  // 🤝 Fiado (F4): una cuenta más del cobro, si el local lo prendió.
+  const cuentas = useMemo(() => [...cuentasDe(local), ...(usaFiado(local) ? [CUENTA_FIADO] : [])], [local])
   const primera = cuentas.find(c => c.id === sugerida)?.id || cuentas[0].id
   const ini = pagosIniciales || []
   const [c1, setC1] = useState(ini[0]?.cuenta || primera)
   const [dividir, setDividir] = useState(ini.length > 1)
   const [m1, setM1] = useState(ini.length > 1 ? String(ini[0].monto) : '')
   const [c2, setC2] = useState(ini[1]?.cuenta || cuentas.find(c => c.id !== (ini[0]?.cuenta || primera))?.id || primera)
+  const [quien, setQuien] = useState(ini.find(p => esFiado(p.cuenta))?.cliente?.nombre || '')
   const [desc, setDesc] = useState('')          // '' | 'valor' | 'cortesia'
   const [descTxt, setDescTxt] = useState('')    // «5000» o «10%»
   const [motivo, setMotivo] = useState('')
@@ -48,9 +51,14 @@ export default function Cobro({ local, titulo, detalle, total, sugerida, onConfi
   const parte1 = dividir ? Math.min(numero(m1), neto) : neto
   const parte2 = dividir ? neto - parte1 : 0
   const cuenta = id => cuentas.find(c => c.id === id)
+  const cliente = clienteDe(quien)
+  const conCliente = p => esFiado(p.cuenta) ? { ...p, cliente } : p
   const pagos = neto > 0
-    ? [{ cuenta: c1, nombre: cuenta(c1)?.nombre, monto: parte1 }, ...(dividir ? [{ cuenta: c2, nombre: cuenta(c2)?.nombre, monto: parte2 }] : [])]
+    ? [{ cuenta: c1, nombre: cuenta(c1)?.nombre, monto: parte1 }, ...(dividir ? [{ cuenta: c2, nombre: cuenta(c2)?.nombre, monto: parte2 }] : [])].map(conCliente)
     : []
+  const hayFiado = pagos.some(p => esFiado(p.cuenta))
+  const faltaQuien = hayFiado && !cliente
+  const debeYa = cliente ? deudores.find(d => d.id === cliente.id)?.debe || 0 : 0
   const aCobrar = neto + propina
   // Efectivo que entra (con la propina, si va al efectivo) → vueltas.
   const efectivoParte = pagos.filter(p => cuenta(p.cuenta)?.tipo === 'efectivo').reduce((s, p) => s + p.monto, 0)
@@ -59,7 +67,7 @@ export default function Cobro({ local, titulo, detalle, total, sugerida, onConfi
 
   const faltaMotivo = desc === 'cortesia' && !motivo.trim()
   const divisionMala = dividir && (parte1 <= 0 || parte2 <= 0 || c1 === c2)
-  const listo = !faltaMotivo && !divisionMala && estado !== 'cobrando'
+  const listo = !faltaMotivo && !divisionMala && !faltaQuien && estado !== 'cobrando'
     && !(efectivoParte > 0 && recibido && vueltas < 0 && !cambiar)
 
   async function cobrar() {
@@ -72,7 +80,7 @@ export default function Cobro({ local, titulo, detalle, total, sugerida, onConfi
       }
       await conTope(onConfirmar({
         pagos,
-        propina: propina > 0 ? { valor: propina, cuenta: c1, nombre: cuenta(c1)?.nombre } : null,
+        propina: propina > 0 && !esFiado(c1) ? { valor: propina, cuenta: c1, nombre: cuenta(c1)?.nombre } : null,
         descuento: valorDesc > 0 ? { valor: valorDesc, cortesia: desc === 'cortesia', motivo } : null,
         recibido: efectivoParte > 0 ? numero(recibido) : 0,
       }), 12000)
@@ -141,6 +149,17 @@ export default function Cobro({ local, titulo, detalle, total, sugerida, onConfi
           </section>
         )}
 
+        {hayFiado && (
+          <section className="cb-sec cb-fiado">
+            <h3>🤝 ¿A quién le fías?</h3>
+            <input className="cb-motivo" list="cb-deudores" autoFocus maxLength={60} placeholder="Nombre de la persona" value={quien} onChange={e => setQuien(e.target.value)} />
+            <datalist id="cb-deudores">
+              {deudores.filter(d => d.debe > 0).map(d => <option key={d.id} value={d.nombre}>{`debe ${cop(d.debe)}`}</option>)}
+            </datalist>
+            {cliente && <p className="cb-nota">{debeYa > 0 ? <>{cliente.nombre} ya debe <b>{cop(debeYa)}</b>; quedará debiendo {cop(debeYa + pagos.filter(p => esFiado(p.cuenta)).reduce((s, p) => s + p.monto, 0))}.</> : <>Queda en la cuenta de <b>{cliente.nombre}</b>.</>}</p>}
+          </section>
+        )}
+
         {!cambiar && <section className="cb-sec cb-fila">
           <h3>Descuento</h3>
           <div className="cb-mini" role="radiogroup">
@@ -165,7 +184,7 @@ export default function Cobro({ local, titulo, detalle, total, sugerida, onConfi
           <input className="cb-motivo" maxLength={80} placeholder="¿Por qué se cambia? (opcional)" value={motivo} onChange={e => setMotivo(e.target.value)} />
         )}
 
-        {neto > 0 && !cambiar && (
+        {neto > 0 && !cambiar && !esFiado(c1) && (
           <section className="cb-sec cb-fila">
             <h3>Propina</h3>
             <div className="cb-mini" role="radiogroup">
@@ -208,9 +227,11 @@ export default function Cobro({ local, titulo, detalle, total, sugerida, onConfi
           <button ref={cobrarRef} className="cb-cobrar cj-cobrar" disabled={!listo} onClick={cobrar}>
             {estado === 'cobrando' ? (cambiar ? 'Guardando…' : 'Cobrando…')
               : cambiar ? (divisionMala ? 'Reparte el pago entre dos medios' : 'Guardar el cambio')
+              : faltaQuien ? '¿A quién le fías?'
               : faltaMotivo ? 'Escribe el motivo de la cortesía'
                 : divisionMala ? 'Reparte el pago entre dos medios'
                   : aCobrar === 0 ? '🎁 Registrar cortesía'
+                    : hayFiado && !dividir ? `🤝 Fiar ${cop(aCobrar)}`
                     : `Cobrar ${cop(aCobrar)}`}
           </button>
           <small className="cb-ayuda">Enter para cobrar · Esc para cerrar</small>

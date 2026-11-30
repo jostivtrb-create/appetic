@@ -11,6 +11,8 @@ import CajaVender from './CajaVender'
 import CajaVentas from './CajaVentas'
 import CajaGastos from './CajaGastos'
 import ContarCaja from './ContarCaja'
+import FiadosCaja from './FiadosCaja'
+import { usaFiado } from '../../utils/fiado'
 import ImpresoraBoton, { useImpresora } from './Impresora'
 import { tiene } from '../../utils/plan'
 import { inventarioDe } from '../../services/inventario'
@@ -52,6 +54,7 @@ export default function AdminCaja({ local, productos, demo, usuario, esAdmin }) 
   useMemo(() => { if (demo) sembrarSiVacio(cuentasApi, local, productos) }, [demo, cuentasApi]) // eslint-disable-line react-hooks/exhaustive-deps
   const [vista, setVista] = useState('vender')
   const [contando, setContando] = useState(false)
+  const [fiados, setFiados] = useState(false)
   const impresora = useImpresora(local, 'caja')
   // 📦 Aviso de recarga (D8): lo que se está acabando, a la vista del dueño y del cajero.
   const conInventario = tiene(local, 'inventario')
@@ -97,6 +100,7 @@ export default function AdminCaja({ local, productos, demo, usuario, esAdmin }) 
           ))}
           <div className="pv-kpi"><small>Hoy · {dia?.nVentas || 0} {(dia?.nVentas || 0) === 1 ? 'venta' : 'ventas'}</small><b>{cop(dia?.ventas || 0)}</b></div>
           <ImpresoraBoton local={local} uso="caja" impresora={impresora} estilo={coloresComanda(local).vars} />
+          {usaFiado(local) && <button type="button" className="pv-contar" onClick={() => setFiados(true)} aria-label="Fiados y abonos" title="Fiados y abonos">🤝<span>Fiados</span></button>}
           {tiene(local, 'arqueo') && <button type="button" className="pv-contar" onClick={() => setContando(true)} aria-label="Contar la caja" title="Contar la caja">🧮<span>Contar</span></button>}
         </div>
       </header>
@@ -124,6 +128,7 @@ export default function AdminCaja({ local, productos, demo, usuario, esAdmin }) 
       )}
       {vista === 'ventas' && <CajaVentas local={local} cuentasApi={cuentasApi} usuario={usuario} esAdmin={esAdmin} impresora={impresora} />}
       {vista === 'gastos' && <CajaGastos local={local} cuentasApi={cuentasApi} usuario={usuario} esAdmin={esAdmin} demo={demo} />}
+      {fiados && <FiadosCaja local={local} cuentasApi={cuentasApi} usuario={usuario} onCerrar={() => setFiados(false)} />}
       {contando && <ContarCaja local={local} cuentasApi={cuentasApi} usuario={usuario} esAdmin={esAdmin} onCerrar={() => setContando(false)} />}
     </div>
   )

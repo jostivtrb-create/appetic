@@ -23,7 +23,7 @@ export const TIPOS_CUENTA = [
   { id: 'otro', nombre: 'Otra', emoji: '🏦' },
 ]
 
-export const emojiCuenta = c => TIPOS_CUENTA.find(t => t.id === c?.tipo)?.emoji || '🏦'
+export const emojiCuenta = c => c?.tipo === 'fiado' ? '🤝' : TIPOS_CUENTA.find(t => t.id === c?.tipo)?.emoji || '🏦'
 
 const EFECTIVO = { id: 'efectivo', nombre: 'Efectivo', tipo: 'efectivo', alCliente: true }
 
@@ -39,7 +39,7 @@ export const cuentasCliente = local => cuentasDe(local).filter(c => c.alCliente)
 // La cuenta del efectivo (para vueltas y para el gasto por defecto). La primera de tipo efectivo.
 export const cuentaEfectivo = local => cuentasDe(local).find(c => c.tipo === 'efectivo') || cuentasDe(local)[0]
 
-export const nombreCuenta = (local, id) => cuentasDe(local).find(c => c.id === id)?.nombre || 'Cuenta borrada'
+export const nombreCuenta = (local, id) => id === 'fiado' ? 'Fiado' : cuentasDe(local).find(c => c.id === id)?.nombre || 'Cuenta borrada'
 
 // Id ascii desde el nombre, sin repetir los que ya existen («Bold» → 'bold', otra «Bold» → 'bold-2').
 export function idCuentaNueva(nombre, existentes) {

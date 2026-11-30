@@ -18,6 +18,9 @@ export default function ConfigPagos({ local, onUpdate }) {
   // Lo que el dueño eligió (sin mirar el plan): si sube al Empresario, su elección sigue ahí.
   const [cocina, setCocina] = useState(local?.usaCocina !== false)
   const conCocina = tiene(local, 'cocina')
+  // 🤝 Fiado (guía «Cafetería en Appetic» F4): apagado por defecto, con el Paquete Contabilidad.
+  const [fiado, setFiado] = useState(local?.fiado === true)
+  const conFiado = tiene(local, 'cuentas')
   const conLink = usaLinkPago(local) // el link de pago viene con el Paquete Domicilios
   const [nueva, setNueva] = useState({ nombre: '', tipo: 'transferencia', llave: '' })
   const [estado, setEstado] = useState('')
@@ -27,7 +30,7 @@ export default function ConfigPagos({ local, onUpdate }) {
   const entrar = useEntrar()
   const [sel, setSel] = useState(() => cuentasDe(local)[0]?.id || 'nueva')
   const elegir = id => { setSel(id); entrar.abrir() }
-  const foto = JSON.stringify({ lista, cocina })
+  const foto = JSON.stringify({ lista, cocina, fiado })
   const inicial = useRef(foto)
   const sinGuardar = foto !== inicial.current
 
@@ -55,7 +58,7 @@ export default function ConfigPagos({ local, onUpdate }) {
         ...(c.llave?.trim() ? { llave: c.llave.trim() } : {}),
         ...(c.tipo !== 'efectivo' && c.link?.trim() ? { link: c.link.trim() } : {}),
       }))
-      await onUpdate({ pagos, usaCocina: cocina })
+      await onUpdate({ pagos, usaCocina: cocina, fiado: conFiado && fiado })
       inicial.current = foto
       setEstado('ok')
     } catch { setEstado('error') }
@@ -65,7 +68,7 @@ export default function ConfigPagos({ local, onUpdate }) {
   const i = lista.findIndex(x => x.id === sel)
   const tipoDe = x => TIPOS_CUENTA.find(t => t.id === x.tipo)?.nombre || 'Otra'
   const alCliente = lista.filter(x => x.alCliente).length
-  const titulo = c ? c.nombre || 'Cuenta sin nombre' : sel === 'cocina' ? 'Cocina' : 'Nueva cuenta'
+  const titulo = c ? c.nombre || 'Cuenta sin nombre' : sel === 'cocina' ? 'Cocina' : sel === 'fiado' ? 'Fiado' : 'Nueva cuenta'
   const problema = sinNombre ? 'Ponle nombre a todas las cuentas.' : ningunaCliente ? 'Deja al menos una cuenta que el cliente vea al pedir.' : linkMalo ? 'Revisa los links de pago: deben empezar por https://' : ''
 
   return (
@@ -84,7 +87,8 @@ export default function ConfigPagos({ local, onUpdate }) {
             tono: !x.nombre.trim() ? 'aviso' : x.alCliente ? null : 'off',
           })) },
           { items: [{ id: 'nueva', icono: '＋', nombre: 'Nueva cuenta', nota: 'Bold, Daviplata, Bancolombia…' }] },
-          { titulo: 'Ajustes', items: [{ id: 'cocina', icono: '🍳', nombre: 'Cocina', nota: !conCocina ? 'Paquete Cocina' : cocina ? 'Usamos la pantalla de cocina' : 'Sin pantalla de cocina' }] },
+          { titulo: 'Ajustes', items: [{ id: 'cocina', icono: '🍳', nombre: 'Cocina', nota: !conCocina ? 'Paquete Cocina' : cocina ? 'Usamos la pantalla de cocina' : 'Sin pantalla de cocina' },
+            { id: 'fiado', icono: '🤝', nombre: 'Fiado', nota: !conFiado ? 'Paquete Contabilidad' : fiado ? 'Se puede fiar en la Caja' : 'Apagado' }] },
         ]} />
       }>
         {c && (
@@ -161,6 +165,17 @@ export default function ConfigPagos({ local, onUpdate }) {
               {!conCocina ? <Candado local={local} funcion="cocina" compacto /> : (
                 <PanelSwitch titulo="Usamos la pantalla de cocina" checked={cocina} onChange={v => { setCocina(v); setEstado('') }}
                   texto="Los pedidos pasan por la Cocina y se cobran cuando salen. Si la apagas, cada pedido queda listo para cobrar apenas se toma (ideal para un tráiler o un mostrador)." />
+              )}
+            </div>
+          </PanelTarjeta>
+        )}
+
+        {sel === 'fiado' && (
+          <PanelTarjeta icono="🤝" titulo="Fiado" sub="Vender a crédito y que la persona pague después.">
+            <div className="pp-sub">
+              {!conFiado ? <Candado local={local} funcion="cuentas" compacto /> : (
+                <PanelSwitch titulo="Se puede fiar en la Caja" checked={fiado} onChange={v => { setFiado(v); setEstado('') }}
+                  texto="Al cobrar aparece «🤝 Fiado»: escribes a quién y la venta queda en su cuenta. En la Caja, el botón 🤝 muestra quién debe y deja registrar los abonos (entran a Efectivo o a la cuenta que elijas)." />
               )}
             </div>
           </PanelTarjeta>

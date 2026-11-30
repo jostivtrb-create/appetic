@@ -14,6 +14,7 @@ import { useEsEscritorio } from '../../utils/useEsEscritorio'
 import { conTope, SinRed } from '../../utils/conTope'
 import { Teclado } from './Teclado'
 import Cobro from './Cobro'
+import { useFiados } from './useFiados'
 import { avisarDemo } from '../../components/Demo/eventosDemo'
 import { tiene } from '../../utils/plan'
 import { Candado } from './PlanAvisos'
@@ -350,7 +351,10 @@ export default function CajaVender({ local, productos, api, cuentasApi, demo, us
     comandaDelCobro.current = null
     ventaDelCobro.current = null
     if (turno) setTurnoDado({ turno, nombre: grupo?.destino?.nombre || '' })
-    else avisar(`✓ ${cobro.titulo}: venta de ${cop(neto)} registrada${navigator.onLine === false ? ' · sin señal, se sube al volver' : ''}`)
+    else {
+      const fiadoA = (datos.pagos || []).find(p => p.cuenta === 'fiado')?.cliente?.nombre
+      avisar(`✓ ${cobro.titulo}: venta de ${cop(neto)} ${fiadoA ? `fiada a ${fiadoA}` : 'registrada'}${navigator.onLine === false ? ' · sin señal, se sube al volver' : ''}`)
+    }
     avisarDemo('cobrada')
     onVenta?.()
     setCobro(null)
@@ -386,6 +390,7 @@ export default function CajaVender({ local, productos, api, cuentasApi, demo, us
 
   // ── Atajos de teclado (PC) ──
   const buscarRef = useRef(null)
+  const deudores = useFiados(local, cuentasApi)
   const [info, setInfo] = useState(null)        // «¿Qué lleva?» de un plato
   // 📋 Infografía de la receta (F2): presión larga (o clic derecho en el PC) sobre un producto que la tiene.
   const [receta, setReceta] = useState(null)
@@ -669,7 +674,7 @@ export default function CajaVender({ local, productos, api, cuentasApi, demo, us
 
       {cobro && (
         <Cobro
-          local={local} titulo={cobro.titulo} total={totalCobro} sugerida={sugerida}
+          local={local} titulo={cobro.titulo} total={totalCobro} sugerida={sugerida} deudores={deudores}
           detalle={cobro.comandas.length > 1 ? `${cobro.comandas.length} comandas${cobro.conLineas && lineas.length ? ' + lo nuevo' : ''}` : null}
           onCerrar={() => setCobro(null)} onConfirmar={confirmarCobro}
         />

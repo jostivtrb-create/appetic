@@ -64,6 +64,7 @@ export const MIRADOR_LOCAL = {
   suscripcion: { plan: 'empresario', estado: 'cortesia' },
   enBuscador: false,
   usaCocina: false,
+  fiado: true,          // 🤝 hoy fían (Deuda) y reciben abonos
   menuVersion: 1,
 }
 

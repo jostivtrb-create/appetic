@@ -365,11 +365,23 @@ service cloud.firestore {
         allow delete: if esSuperadmin() && esLocalDemo(localId);   // «Reiniciar demo»
       }
 
+      // 🤝 Lo que debe cada cliente (guía «Cafetería en Appetic» F4): lo mueven las ventas fiadas y los
+      // abonos, en el mismo lote. Dueño y cajero lo ven (para fiar y cobrar); nadie lo borra.
+      match /fiados/{clienteId} {
+        allow read: if puedeCaja(localId);
+        allow create, update: if puedeCaja(localId)
+                              && request.resource.data.keys().hasOnly(['nombre', 'debe', 'ultimo'])
+                              && request.resource.data.debe is number;
+        allow delete: if esSuperadmin() && esLocalDemo(localId);
+      }
+
       // Gastos, nómina, retiros, ingresos y traslados. El cajero solo ve y anota GASTOS.
       match /movimientos/{movId} {
         // `resource == null`: el cajero puede preguntar si un gasto ya existe (registrar con id fijo).
         allow read: if puedeAdministrar(localId) || (esCajero(localId) && (resource == null || resource.data.tipo == 'gasto'));
-        allow create: if (puedeAdministrar(localId) || (esCajero(localId) && request.resource.data.tipo == 'gasto'))
+        // 🤝 El cajero también registra ABONOS de fiado (traslado desde 'fiado' · guía «Cafetería en Appetic» F4).
+        allow create: if (puedeAdministrar(localId) || (esCajero(localId) && (request.resource.data.tipo == 'gasto'
+                                                                              || (request.resource.data.tipo == 'traslado' && request.resource.data.cuenta == 'fiado'))))
                       && request.resource.data.estado == 'ok'
                       && request.resource.data.monto is number
                       && request.resource.data.monto > 0

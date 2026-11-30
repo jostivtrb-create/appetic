@@ -37,6 +37,7 @@ import { jornadaDe, horaDe, mesDe } from '../utils/jornada'
 import {
   sumaPagos, deltaVenta, saldosVenta, deltaMovimiento, saldosMovimiento, deltaCambioPago, saldosCambioPago, docsResumen, esPrivado, limpiarPagos, propinaEn, armarVenta, armarMovimiento, sumarEn,
 } from '../utils/cuentasCalculo.js'
+import { fiadosVenta, fiadosMovimiento, sumarFiados } from '../utils/fiado.js'
 
 export const POR_PAGINA = 20
 
@@ -72,6 +73,13 @@ function firestoreApi(localId) {
     const s = aIncrementos(saldos)
     if (Object.keys(s).length) w.set(resumenRef('saldos'), s, { merge: true })
   }
+  // 🤝 Lo que debe cada cliente (F4).
+  const aplicarFiados = (w, mapa) => {
+    for (const [cid, f] of Object.entries(mapa)) {
+      if (!f.debe) continue
+      w.set(doc(db, 'locales', localId, 'fiados', cid), { nombre: f.nombre, debe: increment(f.debe), ultimo: Date.now() }, { merge: true })
+    }
+  }
 
   return {
     nuevoId: () => doc(col('ventas')).id,
@@ -89,6 +97,7 @@ function firestoreApi(localId) {
         const lote = writeBatch(db)
         lote.set(refVenta, { ...v, en: serverTimestamp(), sinSenal: true })
         aplicar(lote, v.jornada, deltaVenta(v, 1), saldosVenta(v, 1))
+        aplicarFiados(lote, fiadosVenta(v, 1))
         if (v.inventario) aplicarConsumoEn(lote, localId, v.inventario, -1)
         for (const r of refs) lote.update(r, { porCobrar: false, cobradaEn: serverTimestamp(), cobradaPor: por, ventaId: id })
         subirCuandoVuelva(lote, 'la venta')
@@ -103,6 +112,7 @@ function firestoreApi(localId) {
         }
         tx.set(refVenta, { ...v, en: serverTimestamp() })
         aplicar(tx, v.jornada, deltaVenta(v, 1), saldosVenta(v, 1))
+        aplicarFiados(tx, fiadosVenta(v, 1))
         if (v.inventario) aplicarConsumoEn(tx, localId, v.inventario, -1)
         for (const r of refs) tx.update(r, { porCobrar: false, cobradaEn: serverTimestamp(), cobradaPor: por, ventaId: id })
       })
@@ -119,6 +129,7 @@ function firestoreApi(localId) {
         const despues = { ...antes, pagos: limpiarPagos(nuevo.pagos), propina: propinaEn(antes.propina, nuevo.propinaCuenta) }
         if (antes.total > 0 && sumaPagos(despues.pagos) !== antes.total) throw new Error('pagos-no-cuadran')
         aplicar(tx, antes.jornada, deltaCambioPago(antes, despues), saldosCambioPago(antes, despues))
+        aplicarFiados(tx, sumarFiados(fiadosVenta(antes, -1), fiadosVenta(despues, 1)))
         tx.update(ref, {
           pagos: despues.pagos, propina: despues.propina,
           cambios: arrayUnion({ en: Date.now(), por, antes: antes.pagos, despues: despues.pagos, motivo: motivo.trim() }),
@@ -136,6 +147,7 @@ function firestoreApi(localId) {
         if (!snap.exists() || snap.data().estado !== 'ok') throw new Error('ya-no')
         const v = snap.data()
         aplicar(tx, v.jornada, deltaVenta(v, -1), saldosVenta(v, -1))
+        aplicarFiados(tx, fiadosVenta(v, -1))
         if (v.inventario) aplicarConsumoEn(tx, localId, v.inventario, 1)
         tx.update(ref, { estado: 'eliminada', eliminada: { por, motivo: motivo.trim(), en: Date.now() } })
         if (devolverComandas) for (const cid of v.comandaIds || []) {
@@ -160,6 +172,7 @@ function firestoreApi(localId) {
         const lote = writeBatch(db)
         lote.set(ref, { ...m, en: serverTimestamp(), sinSenal: true })
         aplicar(lote, m.jornada, deltaMovimiento(m, 1), saldosMovimiento(m, 1), esPrivado(m))
+        aplicarFiados(lote, fiadosMovimiento(m, 1))
         subirCuandoVuelva(lote, 'el movimiento')
         return
       }
@@ -167,6 +180,7 @@ function firestoreApi(localId) {
         if ((await tx.get(ref)).exists()) return
         tx.set(ref, { ...m, en: serverTimestamp() })
         aplicar(tx, m.jornada, deltaMovimiento(m, 1), saldosMovimiento(m, 1), esPrivado(m))
+        aplicarFiados(tx, fiadosMovimiento(m, 1))
       })
     },
 
@@ -178,6 +192,7 @@ function firestoreApi(localId) {
         const m = snap.data()
         // Se resta de donde se sumó: los anotados antes del 3-nov sumaron la nómina en `d_`.
         aplicar(tx, m.jornada, deltaMovimiento(m, -1), saldosMovimiento(m, -1), !!m.enPrivado)
+        aplicarFiados(tx, fiadosMovimiento(m, -1))
         tx.update(ref, { estado: 'eliminado', eliminado: { por, motivo: motivo.trim(), en: Date.now() } })
       })
     },
@@ -210,6 +225,11 @@ function firestoreApi(localId) {
     async movimientosEntre(desde, hasta) {
       const snap = await getDocs(query(col('movimientos'), where('jornada', '>=', desde), where('jornada', '<=', hasta), orderBy('jornada')))
       return snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.en?.toMillis?.() || 0) - (b.en?.toMillis?.() || 0))
+    },
+
+    // 🤝 Quién debe y cuánto (F4).
+    escucharFiados(cb, onError) {
+      return onSnapshot(col('fiados'), s => cb(s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.nombre.localeCompare(b.nombre))), onError)
     },
 
     escucharTrabajadores(cb, onError) {
@@ -259,7 +279,7 @@ function demoApi(localId) {
   const KEY = `appetic_demo_cuentas_${localId}`
   const canal = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(KEY) : null
   const oyentes = new Set()
-  const vacio = () => ({ ventas: [], movimientos: [], trabajadores: [], resumen: {}, arqueos: [] })
+  const vacio = () => ({ ventas: [], movimientos: [], trabajadores: [], resumen: {}, arqueos: [], fiados: {} })
   const leer = () => { try { return { ...vacio(), ...JSON.parse(localStorage.getItem(KEY) || '{}') } } catch { return vacio() } }
   const avisar = () => { for (const fn of oyentes) fn() }
   const escribir = st => {
@@ -272,6 +292,10 @@ function demoApi(localId) {
   const aplicar = (st, jornada, delta, saldos, privado = false) => {
     for (const id of docsResumen(jornada, privado)) st.resumen[id] = sumarEn(st.resumen[id], delta)
     st.resumen.saldos = sumarEn(st.resumen.saldos, saldos)
+  }
+  const aplicarFiados = (st, mapa) => {
+    st.fiados = st.fiados || {}
+    for (const [cid, f] of Object.entries(mapa)) st.fiados[cid] = { nombre: f.nombre, debe: (st.fiados[cid]?.debe || 0) + f.debe, ultimo: Date.now() }
   }
   const nuevoId = () => 'demo-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
   const comandas = comandasDe(localId, { demo: true })
@@ -289,6 +313,7 @@ function demoApi(localId) {
       const st = leer()
       st.ventas.push({ id, ...v, en: Date.now() })
       aplicar(st, v.jornada, deltaVenta(v, 1), saldosVenta(v, 1))
+      aplicarFiados(st, fiadosVenta(v, 1))
       escribir(st)
       if (v.inventario) inventarioDe(localId, { demo: true })._aplicarVenta(v.inventario, -1)
       for (const c of datos.comandas || []) await comandas.cobrar(c, por, id)
@@ -301,6 +326,7 @@ function demoApi(localId) {
       const despues = { ...antes, pagos: limpiarPagos(nuevo.pagos), propina: propinaEn(antes.propina, nuevo.propinaCuenta) }
       if (antes.total > 0 && sumaPagos(despues.pagos) !== antes.total) throw new Error('pagos-no-cuadran')
       aplicar(st, antes.jornada, deltaCambioPago(antes, despues), saldosCambioPago(antes, despues))
+      aplicarFiados(st, sumarFiados(fiadosVenta(antes, -1), fiadosVenta(despues, 1)))
       Object.assign(antes, { pagos: despues.pagos, propina: despues.propina, cambios: [...(antes.cambios || []), { en: Date.now(), por, antes: antes.pagos, despues: despues.pagos, motivo: motivo.trim() }] })
       escribir(st)
     },
@@ -310,6 +336,7 @@ function demoApi(localId) {
       if (!v || v.estado !== 'ok') throw new Error('ya-no')
       if (v.inventario) inventarioDe(localId, { demo: true })._aplicarVenta(v.inventario, 1)
       aplicar(st, v.jornada, deltaVenta(v, -1), saldosVenta(v, -1))
+      aplicarFiados(st, fiadosVenta(v, -1))
       Object.assign(v, { estado: 'eliminada', eliminada: { por, motivo: motivo.trim(), en: Date.now() } })
       escribir(st)
       if (devolverComandas) for (const cid of v.comandaIds || []) await comandas.descobrar({ id: cid })
@@ -327,6 +354,7 @@ function demoApi(localId) {
       if (datos.id && st.movimientos.some(x => x.id === datos.id)) return
       st.movimientos.push({ id: datos.id || nuevoId(), ...m, en: Date.now() })
       aplicar(st, m.jornada, deltaMovimiento(m, 1), saldosMovimiento(m, 1), esPrivado(m))
+      aplicarFiados(st, fiadosMovimiento(m, 1))
       escribir(st)
     },
     async eliminarMovimiento(mov, por, motivo) {
@@ -334,6 +362,7 @@ function demoApi(localId) {
       const m = st.movimientos.find(x => x.id === mov.id)
       if (!m || m.estado !== 'ok') throw new Error('ya-no')
       aplicar(st, m.jornada, deltaMovimiento(m, -1), saldosMovimiento(m, -1), !!m.enPrivado)
+      aplicarFiados(st, fiadosMovimiento(m, -1))
       Object.assign(m, { estado: 'eliminado', eliminado: { por, motivo: motivo.trim(), en: Date.now() } })
       escribir(st)
     },
@@ -350,6 +379,9 @@ function demoApi(localId) {
     },
     async ventasEntre(desde, hasta) { return leer().ventas.filter(v => v.jornada >= desde && v.jornada <= hasta).sort((a, b) => a.en - b.en) },
     async movimientosEntre(desde, hasta) { return leer().movimientos.filter(m => m.jornada >= desde && m.jornada <= hasta).sort((a, b) => a.en - b.en) },
+    escucharFiados(cb) {
+      return suscribir(st => [Object.entries(st.fiados || {}).map(([id, f]) => ({ id, ...f })).sort((a, b) => a.nombre.localeCompare(b.nombre))], cb)
+    },
     escucharTrabajadores(cb) {
       return suscribir(st => [[...st.trabajadores].sort((a, b) => a.nombre.localeCompare(b.nombre))], cb)
     },
@@ -408,6 +440,7 @@ export function motivoErrorCuentas(err) {
   if (m === 'monto') return 'Escribe un valor mayor a cero.'
   if (m === 'sin-sesion') return 'Se cerró la sesión. Vuelve a entrar e intenta de nuevo.'
   if (m === 'arqueo') return err.detalle ? `No se guardó el conteo: ${err.detalle}.` : 'No se guardó el conteo. Intenta de nuevo.'
+  if (m === 'fiado-sin-cliente') return '¿A quién le fías? Escribe el nombre.'
   if (m === 'sin-red') return 'Sin internet: no se registró. Revisa la señal y vuelve a cobrar (no se cobra dos veces).'
   if (m === 'ya-cobrada') return 'Esta cuenta ya la cobraron en otra caja. Mira el historial.'
   if (m === 'comanda-cancelada') return 'Una de estas comandas la cancelaron. Revisa la cuenta.'

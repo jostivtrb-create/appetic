@@ -5,6 +5,7 @@ import { motivoErrorCuentas, POR_PAGINA } from '../../services/cuentas'
 import { jornadaDe, etiquetaJornada, horaCorta } from '../../utils/jornada'
 import { cuentasDe, emojiCuenta } from '../../utils/cuentasDinero'
 import Cobro from './Cobro'
+import { useFiados } from './useFiados'
 import { ventanaSiHaceFalta } from './Impresora'
 import { ticketDe } from '../../utils/impresora/documento'
 import { motivoImpresora } from '../../utils/impresora/conexion'
@@ -105,8 +106,9 @@ function DetalleVenta({ local, venta: v, hoy, cuentasApi, usuario, puedeCorregir
   const [estado, setEstado] = useState('')
   const [error, setError] = useState('')
   const por = { email: (usuario?.email || '').toLowerCase(), nombre: usuario?.displayName || '' }
+  const deudores = useFiados(local, cuentasApi)
   const cuentas = cuentasDe(local)
-  const emoji = id => emojiCuenta(cuentas.find(c => c.id === id))
+  const emoji = id => id === 'fiado' ? '🤝' : emojiCuenta(cuentas.find(c => c.id === id))
   const esEfectivo = id => cuentas.find(c => c.id === id)?.tipo === 'efectivo'
   // Lo que entró en efectivo (con la propina si fue ahí): solo entonces tiene sentido «pagó con».
   const efectivo = (v.pagos || []).filter(p => esEfectivo(p.cuenta)).reduce((s, p) => s + p.monto, 0)
@@ -121,7 +123,7 @@ function DetalleVenta({ local, venta: v, hoy, cuentasApi, usuario, puedeCorregir
 
   if (paso === 'cambiar') {
     return (
-      <Cobro local={local} modo="cambiar" titulo={`Venta · ${cop(v.total)}`} total={v.total} pagosIniciales={v.pagos}
+      <Cobro local={local} deudores={deudores} modo="cambiar" titulo={`Venta · ${cop(v.total)}`} total={v.total} pagosIniciales={v.pagos}
         onCerrar={() => setPaso('')}
         onConfirmar={async d => { await cuentasApi.cambiarPago(v, d, por, d.motivo || ''); setPaso('') }} />
     )
@@ -152,7 +154,7 @@ function DetalleVenta({ local, venta: v, hoy, cuentasApi, usuario, puedeCorregir
         </ul>
         <div className="pv-detalle-pago">
           {v.descuento && <div><span>{v.descuento.cortesia ? '🎁 Cortesía' : '🏷️ Descuento'}{v.descuento.motivo ? ` · ${v.descuento.motivo}` : ''}</span><b>− {cop(v.descuento.valor)}</b></div>}
-          {(v.pagos || []).map((p, k) => <div key={k}><span>{emoji(p.cuenta)} {p.nombre}</span><b>{cop(p.monto)}</b></div>)}
+          {(v.pagos || []).map((p, k) => <div key={k}><span>{emoji(p.cuenta)} {p.nombre}{p.cliente ? ` · ${p.cliente.nombre}` : ''}</span><b>{cop(p.monto)}</b></div>)}
           {v.propina && <div><span>🙌 Propina · {v.propina.nombre}</span><b>{cop(v.propina.valor)}</b></div>}
           {v.recibido > 0 && efectivo > 0 && <div className="suave"><span>Pagó con {cop(v.recibido)}</span><b>vueltas {cop(Math.max(0, v.recibido - efectivo))}</b></div>}
           <div className="total"><span>Total</span><b>{cop(v.total)}</b></div>

@@ -67,7 +67,11 @@ export function saldosCambioPago(antes, despues) {
 export const docsResumen = (jornada, privado = false) => [`${privado ? 'dp_' : 'd_'}${jornada}`, `m_${mesDe(jornada)}`]
 export const esPrivado = m => !!m && m.tipo !== 'gasto' && m.tipo !== 'traslado'
 
-export const limpiarPagos = pagos => (pagos || []).filter(p => p.monto > 0).map(p => ({ cuenta: p.cuenta, nombre: p.nombre, monto: Math.round(p.monto) }))
+export const limpiarPagos = pagos => (pagos || []).filter(p => p.monto > 0).map(p => ({
+  cuenta: p.cuenta, nombre: p.nombre, monto: Math.round(p.monto),
+  // 🤝 Fiado (F4): a quién se le fió esta parte.
+  ...(p.cuenta === 'fiado' ? (p.cliente?.id ? { cliente: { id: p.cliente.id, nombre: p.cliente.nombre } } : (() => { throw new Error('fiado-sin-cliente') })()) : {}),
+}))
 // Al cambiar el pago, la propina conserva su valor: solo puede pasar a otra cuenta.
 export const propinaEn = (propina, cuenta) => propina ? { ...propina, ...(cuenta ? { cuenta: cuenta.cuenta, nombre: cuenta.nombre } : {}) } : null
 
@@ -113,6 +117,7 @@ export function armarMovimiento(datos, por, local) {
     ...(esPrivado(datos) ? { enPrivado: true } : {}),
     cuenta: datos.cuenta, ...(datos.cuentaDestino ? { cuentaDestino: datos.cuentaDestino } : {}),
     monto, concepto: (datos.concepto || '').trim(),
+    ...(datos.cliente?.id ? { cliente: { id: datos.cliente.id, nombre: datos.cliente.nombre } } : {}),
     ...(datos.trabajadorId ? { trabajadorId: datos.trabajadorId, trabajador: datos.trabajador || '' } : {}),
     ...(datos.dias?.length ? { dias: [...datos.dias].sort() } : {}),
     estado: 'ok',
