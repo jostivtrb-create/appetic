@@ -282,3 +282,4 @@
   .sx-dias button { min-height: 40px; font-size: 13px; }
   .sx-botones .pv-cobrar { flex: 1; }
 }
+.cu-opc { font-weight: 600; color: var(--text-soft); text-transform: none; letter-spacing: 0; }

@@ -198,7 +198,7 @@ function PagarNomina({ local, api, usuario, trabajador, pagados, onCerrar, auto 
   // pagar sin red, no deja dos pagos de nómina.
   const idPago = useRef(api.nuevoIdMovimiento())
   async function pagar() {
-    if (!numero(monto) || !dias.size || estado === 'guardando') return
+    if (!numero(monto) || (!auto && !dias.size) || estado === 'guardando') return
     setEstado('guardando'); setError('')
     try {
       await conTope(api.registrarMovimiento({
@@ -220,7 +220,7 @@ function PagarNomina({ local, api, usuario, trabajador, pagados, onCerrar, auto 
         {auto && <p className="pv-nota">{debe > 0 ? <>Le debes <b>{cop(debe)}</b> de los días anotados.</> : 'No le debes nada de lo anotado. Si le pagas igual, queda como adelanto.'}</p>}
 
         <div className="cb-sec">
-          <h3>¿Qué días le pagas?</h3>
+          <h3>¿Qué días le pagas?{auto ? <small className="cu-opc"> (opcional)</small> : null}</h3>
           <div className="cu-atajos">
             <button type="button" onClick={() => marcar(semana)}>Esta semana</button>
             <button type="button" onClick={() => marcar(quincena)}>{dHoy <= 15 ? '1–15' : `16–${diasDelMes(mesDe(hoy)).length}`} {nombreMesCorto(mesDe(hoy))}</button>
@@ -262,8 +262,8 @@ function PagarNomina({ local, api, usuario, trabajador, pagados, onCerrar, auto 
         )}
         <input className="cb-motivo" maxLength={60} placeholder="Nota (opcional): horas extra, adelanto…" value={nota} onChange={e => setNota(e.target.value)} />
         {error && <p className="pv-error" role="alert">⚠️ {error}</p>}
-        <button type="button" className="pv-cobrar" disabled={!numero(monto) || !dias.size || estado === 'guardando'} onClick={pagar}>
-          {estado === 'guardando' ? 'Guardando…' : !dias.size ? 'Marca los días en el calendario' : !numero(monto) ? 'Escribe cuánto le pagas' : `Pagar ${cop(numero(monto))} · ${dias.size} ${dias.size === 1 ? 'día' : 'días'}`}
+        <button type="button" className="pv-cobrar" disabled={!numero(monto) || (!auto && !dias.size) || estado === 'guardando'} onClick={pagar}>
+          {estado === 'guardando' ? 'Guardando…' : !auto && !dias.size ? 'Marca los días en el calendario' : !numero(monto) ? 'Escribe cuánto le pagas' : `Pagar ${cop(numero(monto))}${dias.size ? ` · ${dias.size} ${dias.size === 1 ? 'día' : 'días'}` : ''}`}
         </button>
       </div>
     </div>
