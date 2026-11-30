@@ -244,7 +244,8 @@
 .pv-abrir-tipo { justify-self: start; }
 
 /* Paneles Ventas y Gastos */
-.pv-panel { margin-top: 14px; display: grid; gap: 10px; }
+.pv-panel { margin-top: 14px; display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+.pv-panel > * { min-width: 0; }
 @media (min-width: 1024px) { .pv-panel { max-width: 780px; } }
 .pv-panel-cab { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 .pv-panel-titulo { font-size: 18px; font-weight: 900; color: var(--acc); }
@@ -297,8 +298,12 @@
 .pv-peligro:disabled { opacity: .4; cursor: default; }
 
 /* Gastos */
-.pv-gasto { padding: 14px; display: grid; gap: 10px; grid-template-columns: 1fr; }
-@media (min-width: 640px) { .pv-gasto { grid-template-columns: 1fr 170px; } .pv-gasto-cuentas, .pv-gasto .pv-cobrar, .pv-gasto .pv-ok, .pv-gasto .pv-error { grid-column: 1 / -1; } }
+.pv-gasto { padding: 14px; display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+/* Nada del formulario puede ensanchar la pantalla (un <select> con nombres largos lo hacía en el celular). */
+.pv-gasto > *, .pv-gasto-compra, .pv-gasto-compra * { min-width: 0; }
+.pv-gasto select { width: 100%; max-width: 100%; min-width: 0; font: inherit; font-size: 15px; padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text); text-overflow: ellipsis; }
+.pv-gasto .inv-check { white-space: normal; overflow-wrap: anywhere; }
+@media (min-width: 640px) { .pv-gasto { grid-template-columns: minmax(0, 1fr) 170px; } .pv-gasto-cuentas, .pv-gasto .pv-cobrar, .pv-gasto .pv-ok, .pv-gasto .pv-error { grid-column: 1 / -1; } }
 .pv-gasto input { font: inherit; font-size: 16px; padding: 11px 13px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface); min-width: 0; }
 .pv-gasto-valor { font-weight: 900 !important; font-variant-numeric: tabular-nums; }
 .pv-gasto-cuentas { align-items: center; }
@@ -413,3 +418,5 @@
 .pv-gasto-repartir { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 12px; margin-top: 8px; max-height: 220px; overflow-y: auto; }
 .pv-gasto-repartir small { grid-column: 1 / -1; color: var(--text-soft); font-weight: 700; }
 .pv-gasto-compra select { width: 100%; }
+/* Celulares angostos: los saldos de la cabecera no se pegan entre sí */
+@media (max-width: 400px) { .pv-caja b { font-size: clamp(12px, 3.5vw, 14px); } .pv-kpi { padding: 8px 6px; } }

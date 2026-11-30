@@ -106,3 +106,7 @@ html.caja-oscura .admin-top-nombre { color: #fbf6ee; }
 }
 html.caja-oscura .admin-tabs button { color: #d3c7b4; }
 html.caja-oscura .admin-tabs button.on { color: #fbf6ee; }
+
+/* Medios de pago y cuentas elegidas: el color del local sobre café (antes quedaba naranja claro ilegible) */
+.pv-oscura .cb-cuentas button { background: var(--surface-2); color: var(--text); border-color: var(--border); }
+.pv-oscura .cb-cuentas button.on { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 20%, var(--surface)); color: var(--text); }
