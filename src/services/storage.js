@@ -21,6 +21,14 @@ export async function subirRecetaProducto(localId, productoId, file) {
   return await getDownloadURL(r)
 }
 
+// 🧾 Sube la FOTO DE LA FACTURA de una compra (guía «Registrar gasto» D7). Se comprime poco: tiene letra.
+export async function subirFactura(localId, gastoId, file) {
+  const { blob, tipo, ext } = await comprimirImagen(file, { maxLado: 2000 })
+  const r = ref(storage, `locales/${localId}/facturas/${gastoId}.${ext}`)
+  await uploadBytes(r, blob, { contentType: tipo })
+  return await getDownloadURL(r)
+}
+
 // 🖼️ Sube el BANNER del local (horizontal, se comprime más ancho) y devuelve su URL.
 export async function subirBanner(localId, file) {
   const { blob, tipo, ext } = await comprimirImagen(file, { maxLado: 1400 })

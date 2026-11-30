@@ -420,3 +420,50 @@
 .pv-gasto-compra select { width: 100%; }
 /* Celulares angostos: los saldos de la cabecera no se pegan entre sí */
 @media (max-width: 400px) { .pv-caja b { font-size: clamp(12px, 3.5vw, 14px); } .pv-kpi { padding: 8px 6px; } }
+
+/* 🧾 Registrar gasto (guía «Registrar gasto») */
+.cg { display: grid; gap: 12px; padding: 14px; min-width: 0; }
+.cg h3 { font-size: 17px; font-weight: 900; margin: 0; }
+.cg-volver { justify-self: start; padding: 0; }
+.cg-pregunta { font-size: 16px; font-weight: 800; margin: 0; }
+.cg-opciones { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 10px; }
+.cg-opciones button { display: grid; gap: 4px; justify-items: start; text-align: left; padding: 14px; border-radius: 14px; border: 1.5px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; cursor: pointer; transition: border-color .15s, transform .08s; }
+.cg-opciones button:hover { border-color: var(--acc-line); }
+.cg-opciones button:active { transform: scale(.97); }
+.cg-opciones span { font-size: 26px; }
+.cg-opciones b { font-size: 16px; font-weight: 900; }
+.cg-opciones small { font-size: 13px; color: var(--text-soft); line-height: 1.35; }
+.cg-pasos { margin: 0; padding-left: 22px; display: grid; gap: 14px; }
+.cg-pasos li { display: grid; gap: 8px; }
+.cg-pasos li.hecho > b::after { content: ' ✓'; color: var(--ok, #1B7A43); }
+.cg-pasos small { color: var(--text-soft); font-size: 13px; line-height: 1.4; }
+.cg-foto-btn { justify-self: start; cursor: pointer; }
+.cg-foto { max-height: 220px; width: auto; max-width: 100%; border-radius: 12px; border: 1px solid var(--border); object-fit: contain; justify-self: start; }
+.cg-pegar { width: 100%; font: inherit; font-size: 14px; font-family: ui-monospace, monospace; padding: 10px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text); resize: vertical; }
+.cg-ver-foto { font-weight: 800; color: var(--acc); }
+.cg-nuevo { font-style: normal; font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: .04em; padding: 2px 7px; border-radius: 999px; background: color-mix(in srgb, var(--acc) 22%, var(--surface)); color: var(--text); }
+.cg-prov, .cg-dos { display: grid; gap: 8px; }
+.cg-dos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cg input, .cg select { min-width: 0; width: 100%; font: inherit; font-size: 15px; padding: 9px 11px; border-radius: 11px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text); }
+.cg-lineas { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.cg-linea { display: grid; gap: 8px; padding: 10px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--border); }
+.cg-linea-cab { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.cg-n { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 900; background: var(--acc); color: var(--acc-txt, #fff); }
+.cg-nuevo-ins { display: grid; grid-template-columns: auto minmax(0, 1.5fr) minmax(0, 1fr); gap: 6px; align-items: center; }
+.cg-cant { display: grid; grid-template-columns: 64px minmax(0, 1fr) minmax(0, 110px); gap: 6px; }
+.cg-cant input:first-child { text-align: center; font-weight: 800; }
+.cg-valor { font-weight: 800; font-variant-numeric: tabular-nums; }
+.cg-pres { display: grid; grid-template-columns: minmax(0, 1.4fr) auto minmax(0, .8fr) auto; gap: 6px; align-items: center; }
+.cg-pres span { font-size: 13px; color: var(--text-soft); }
+.cg-resumen { color: var(--text-soft); font-size: 12.5px; min-height: 1em; }
+.cg-totales { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; }
+.cg-totales > span { font-size: 13px; color: var(--text-soft); padding-bottom: 10px; white-space: nowrap; }
+.cg-totales b { color: var(--text); font-variant-numeric: tabular-nums; }
+.cg-descuadre { display: grid; gap: 8px; padding: 12px; border-radius: 12px; background: color-mix(in srgb, #E8B21E 14%, var(--surface)); border: 1.5px solid color-mix(in srgb, #E8B21E 55%, var(--border)); }
+.cg-descuadre p { margin: 0; font-size: 14px; }
+@media (max-width: 420px) {
+  .cg-cant { grid-template-columns: 56px minmax(0, 1fr); }
+  .cg-cant .cg-valor { grid-column: 1 / -1; }
+  .cg-nuevo-ins { grid-template-columns: minmax(0, 1fr); }
+  .cg-nuevo-ins .cg-nuevo { justify-self: start; }
+}

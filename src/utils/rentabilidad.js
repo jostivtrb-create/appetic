@@ -26,6 +26,14 @@ export function rentabilidadPorProducto(ventas = [], movimientos = []) {
   for (const m of movimientos) {
     if (m.tipo !== 'gasto' || (m.estado && m.estado !== 'ok')) continue
     const monto = Number(m.monto) || 0
+    // Compra con líneas (guía «Registrar gasto» S6): cada línea dice su producto.
+    if (Array.isArray(m.lineas) && m.lineas.length) {
+      for (const l of m.lineas) {
+        if (l.destino === 'varios') varios += Number(l.valor) || 0
+        else if (l.destino) asegura(l.destino, l.destinoNombre).costo += Number(l.valor) || 0
+      }
+      continue
+    }
     if (Array.isArray(m.destinos) && m.destinos.length) {
       const n = m.destinos.length, base = Math.floor(monto / n)
       m.destinos.forEach((d, i) => { asegura(d.id, d.nombre).costo += base + (i === 0 ? monto - base * n : 0) })

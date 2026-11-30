@@ -117,6 +117,11 @@ export function armarMovimiento(datos, por, local) {
     ...(esPrivado(datos) ? { enPrivado: true } : {}),
     cuenta: datos.cuenta, ...(datos.cuentaDestino ? { cuentaDestino: datos.cuentaDestino } : {}),
     monto, concepto: (datos.concepto || '').trim(),
+    // 🧾 Compra (guía «Registrar gasto» S8): insumos o material, proveedor, foto de la factura y sus líneas.
+    ...(datos.clase === 'insumos' || datos.clase === 'material' ? { clase: datos.clase } : {}),
+    ...(datos.proveedorNombre ? { proveedorNombre: String(datos.proveedorNombre).slice(0, 60), ...(datos.proveedorId ? { proveedorId: String(datos.proveedorId) } : {}) } : {}),
+    ...(datos.factura ? { factura: String(datos.factura) } : {}),
+    ...(Array.isArray(datos.lineas) && datos.lineas.length ? { lineas: datos.lineas.slice(0, 60) } : {}),
     // 💹 Para qué producto fue (F5): uno, «varios» o repartido.
     ...(datos.destino ? { destino: String(datos.destino), ...(datos.destinoNombre ? { destinoNombre: String(datos.destinoNombre) } : {}) } : {}),
     ...(datos.destinos?.length ? { destinos: datos.destinos.map(d => ({ id: String(d.id), nombre: String(d.nombre || '') })) } : {}),

@@ -168,6 +168,8 @@ function InsumoHoja({ api, insumo, proveedores, por, onCerrar }) {
     nombre: insumo?.nombre || '', unidad: insumo?.unidad || 'g',
     minimo: insumo ? String(enGrande(insumo.minimo, insumo.unidad) || '') : '',
     stock: '', costo: '', proveedorId: insumo?.proveedorId || '', activo: insumo?.activo !== false,
+    // 🧾 Cómo se compra (guía «Registrar gasto» S7): «Caja» = 24 und, «Bolsa» = 500 g…
+    presentaciones: (insumo?.presentaciones || []).map(p => ({ ...p, cantidad: String(p.cantidad) })),
   }))
   const [merma, setMerma] = useState(null) // { cantidad, motivo }
   const [estado, setEstado] = useState('')
@@ -182,7 +184,7 @@ function InsumoHoja({ api, insumo, proveedores, por, onCerrar }) {
     try {
       const stockBase = aBase(f.stock, u, grande(u))
       const costoUnit = stockBase > 0 && Number(f.costo) > 0 ? Number(String(f.costo).replace(/\D/g, '')) / stockBase : 0
-      await conTope(api.guardarInsumo({ id: insumo?.id, nombre: f.nombre, unidad: u, minimo: aBase(f.minimo, u, grande(u)), proveedorId: f.proveedorId, activo: f.activo, ...(nuevo ? { stock: stockBase, costoUnit } : {}) }), 12000)
+      await conTope(api.guardarInsumo({ id: insumo?.id, nombre: f.nombre, unidad: u, minimo: aBase(f.minimo, u, grande(u)), proveedorId: f.proveedorId, activo: f.activo, presentaciones: f.presentaciones.map(p => ({ ...p, cantidad: Number(String(p.cantidad).replace(',', '.')) || 0 })), ...(nuevo ? { stock: stockBase, costoUnit } : {}) }), 12000)
       onCerrar()
     } catch (err) { setError(motivoErrorInventario(err)); setEstado('') }
   }
@@ -224,6 +226,19 @@ function InsumoHoja({ api, insumo, proveedores, por, onCerrar }) {
             </div>
           )}
           <label>Avisar cuando quede ({eg})<input inputMode="decimal" value={f.minimo} onChange={e => cambiar({ minimo: e.target.value })} placeholder="Ej.: 2" /></label>
+          <div className="inv-pres">
+            <small>¿Cómo se compra? <em>(opcional)</em></small>
+            {f.presentaciones.map((p, k) => (
+              <div key={p.id || k} className="inv-pres-fila">
+                <input placeholder="Caja, Paquete, Bolsa…" maxLength={30} value={p.nombre} onChange={e => cambiar({ presentaciones: f.presentaciones.map((x, j) => j === k ? { ...x, nombre: e.target.value } : x) })} aria-label="Nombre de la presentación" />
+                <span>de</span>
+                <input inputMode="decimal" placeholder="24" value={p.cantidad} onChange={e => cambiar({ presentaciones: f.presentaciones.map((x, j) => j === k ? { ...x, cantidad: e.target.value.replace(/[^\d.,]/g, '') } : x) })} aria-label="Cuánto trae" />
+                <span>{UNIDADES[u]?.corta}</span>
+                <button type="button" className="pv-x-mini" aria-label="Quitar" onClick={() => cambiar({ presentaciones: f.presentaciones.filter((_, j) => j !== k) })}>✕</button>
+              </div>
+            ))}
+            <button type="button" className="pv-link" onClick={() => cambiar({ presentaciones: [...f.presentaciones, { id: '', nombre: '', cantidad: '' }] })}>＋ Agregar presentación</button>
+          </div>
           {proveedores.length > 0 && (
             <label>Proveedor
               <select value={f.proveedorId} onChange={e => cambiar({ proveedorId: e.target.value })}>

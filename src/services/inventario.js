@@ -10,6 +10,9 @@ import { escucharConReintento } from './comandas'
 import { costoTrasCompra } from '../utils/inventario'
 
 const limpio = s => String(s || '').trim()
+// Presentaciones de un insumo: nombre corto y cuánto trae en su unidad base (máx. 10).
+const limpiarPres = l => (Array.isArray(l) ? l : []).filter(p => p && String(p.nombre || '').trim() && Number(p.cantidad) > 0).slice(0, 10)
+  .map(p => ({ id: String(p.id || `p${Math.random().toString(36).slice(2, 8)}`), nombre: String(p.nombre).trim().slice(0, 30), cantidad: Number(p.cantidad) }))
 
 function firestoreApi(localId) {
   const col = n => collection(db, 'locales', localId, n)
@@ -31,18 +34,27 @@ function firestoreApi(localId) {
   return {
     nuevoId: n => doc(col(n)).id,
     escucharInsumos(cb, onError) { return escucharConReintento(query(col('insumos'), orderBy('nombre')), s => cb(lista(s)), onError) },
-    async guardarInsumo({ id, ...datos }) {
-      const d = { nombre: limpio(datos.nombre), unidad: datos.unidad, minimo: Number(datos.minimo) || 0, proveedorId: datos.proveedorId || '', activo: datos.activo !== false }
+    // `idNuevo`: crear con un id fijo (desde una compra, para usarlo en la misma compra).
+    // `presentaciones` (guía «Registrar gasto» S7): cómo se compra (Caja de 24, Bolsa de 500 g…).
+    async guardarInsumo({ id, idNuevo, ...datos }) {
+      const d = { nombre: limpio(datos.nombre), unidad: datos.unidad, minimo: Number(datos.minimo) || 0, proveedorId: datos.proveedorId || '', activo: datos.activo !== false, ...(datos.presentaciones ? { presentaciones: limpiarPres(datos.presentaciones) } : {}) }
       if (id) return updateDoc(doc(col('insumos'), id), d)
       // Nuevo: con lo que hay hoy y lo que costó (opcional).
-      return setDoc(doc(col('insumos')), { ...d, stock: Number(datos.stock) || 0, costoUnit: Number(datos.costoUnit) || 0, creadoEn: serverTimestamp() })
+      const ref = idNuevo ? doc(col('insumos'), idNuevo) : doc(col('insumos'))
+      await setDoc(ref, { ...d, stock: Number(datos.stock) || 0, costoUnit: Number(datos.costoUnit) || 0, creadoEn: serverTimestamp() })
+      return ref.id
     },
+    // Solo suma presentaciones nuevas a un insumo (desde una compra), sin tocar lo demás.
+    agregarPresentaciones(insumoId, presentaciones) { return updateDoc(doc(col('insumos'), insumoId), { presentaciones: limpiarPres(presentaciones) }) },
     escucharRecetas(cb, onError) { return onSnapshot(col('recetas'), s => cb(Object.fromEntries(s.docs.map(d => [d.id, d.data()]))), onError) },
     guardarReceta(productoId, items) { return setDoc(doc(col('recetas'), productoId), { items, actualizada: serverTimestamp() }) },
     escucharProveedores(cb, onError) { return onSnapshot(query(col('proveedores'), orderBy('nombre')), s => cb(lista(s)), onError) },
-    guardarProveedor({ id, nombre, whatsapp, insumos }) {
-      const d = { nombre: limpio(nombre), whatsapp: limpio(whatsapp), insumos: insumos || [] }
-      return id ? updateDoc(doc(col('proveedores'), id), d) : setDoc(doc(col('proveedores')), { ...d, creadoEn: serverTimestamp() })
+    async guardarProveedor({ id, idNuevo, nombre, whatsapp, insumos, nit, telefono }) {
+      const d = { nombre: limpio(nombre), whatsapp: limpio(whatsapp), insumos: insumos || [], ...(nit !== undefined ? { nit: limpio(nit) } : {}), ...(telefono !== undefined ? { telefono: limpio(telefono) } : {}) }
+      if (id) { await updateDoc(doc(col('proveedores'), id), d); return id }
+      const ref = idNuevo ? doc(col('proveedores'), idNuevo) : doc(col('proveedores'))
+      await setDoc(ref, { ...d, creadoEn: serverTimestamp() })
+      return ref.id
     },
     escucharMovimientos(cb, onError, n = 40) { return escucharConReintento(query(col('inventarioMov'), orderBy('en', 'desc'), limit(n)), s => cb(lista(s)), onError) },
     // 🛒 Compra (desde el gasto, D7): suma al stock y recalcula el costo promedio. `idMov` fijo = sin repetir.
@@ -83,21 +95,28 @@ function demoApi(localId) {
   return {
     nuevoId: () => nuevoId(),
     escucharInsumos(cb) { return suscribir(st => [porNombre(st.insumos)], cb) },
-    async guardarInsumo({ id, ...d }) {
+    async guardarInsumo({ id, idNuevo, ...d }) {
       const st = leer()
-      const base = { nombre: limpio(d.nombre), unidad: d.unidad, minimo: Number(d.minimo) || 0, proveedorId: d.proveedorId || '', activo: d.activo !== false }
+      const base = { nombre: limpio(d.nombre), unidad: d.unidad, minimo: Number(d.minimo) || 0, proveedorId: d.proveedorId || '', activo: d.activo !== false, ...(d.presentaciones ? { presentaciones: limpiarPres(d.presentaciones) } : {}) }
+      const nid = idNuevo || nuevoId()
       if (id) st.insumos = st.insumos.map(i => i.id === id ? { ...i, ...base } : i)
-      else st.insumos.push({ id: nuevoId(), ...base, stock: Number(d.stock) || 0, costoUnit: Number(d.costoUnit) || 0 })
+      else st.insumos.push({ id: nid, ...base, stock: Number(d.stock) || 0, costoUnit: Number(d.costoUnit) || 0 })
       escribir(st)
+      return id || nid
+    },
+    async agregarPresentaciones(insumoId, presentaciones) {
+      const st = leer(); st.insumos = st.insumos.map(i => i.id === insumoId ? { ...i, presentaciones: limpiarPres(presentaciones) } : i); escribir(st)
     },
     escucharRecetas(cb) { return suscribir(st => [st.recetas], cb) },
     async guardarReceta(productoId, items) { const st = leer(); st.recetas[productoId] = { items }; escribir(st) },
     escucharProveedores(cb) { return suscribir(st => [porNombre(st.proveedores)], cb) },
-    async guardarProveedor({ id, nombre, whatsapp, insumos }) {
-      const st = leer(), d = { nombre: limpio(nombre), whatsapp: limpio(whatsapp), insumos: insumos || [] }
+    async guardarProveedor({ id, idNuevo, nombre, whatsapp, insumos, nit, telefono }) {
+      const st = leer(), d = { nombre: limpio(nombre), whatsapp: limpio(whatsapp), insumos: insumos || [], ...(nit !== undefined ? { nit: limpio(nit) } : {}), ...(telefono !== undefined ? { telefono: limpio(telefono) } : {}) }
+      const nid = idNuevo || nuevoId()
       if (id) st.proveedores = st.proveedores.map(p => p.id === id ? { ...p, ...d } : p)
-      else st.proveedores.push({ id: nuevoId(), ...d })
+      else st.proveedores.push({ id: nid, ...d })
       escribir(st)
+      return id || nid
     },
     escucharMovimientos(cb, _e, n = 40) { return suscribir(st => [st.movs.slice(0, n)], cb) },
     async registrarCompra({ insumoId, cantidad, monto, por, idMov }) {

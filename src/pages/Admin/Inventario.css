@@ -73,3 +73,10 @@
 .inv2 .pv-panel { max-width: none !important; margin-top: 0; }
 .inv2 > .pv-error { margin-bottom: 14px; }
 @media (max-width: 1023px) { .inv2-trabajo { padding: 12px; border-radius: 20px; } }
+
+/* 🧾 Presentaciones del insumo (guía «Registrar gasto» S7) */
+.inv-pres { display: grid; gap: 6px; }
+.inv-pres > small { font-size: 13px; font-weight: 700; color: var(--text-soft); }
+.inv-pres-fila { display: grid; grid-template-columns: minmax(0, 1.4fr) auto minmax(0, .8fr) auto auto; gap: 6px; align-items: center; }
+.inv-pres-fila input { min-width: 0; width: 100%; }
+.inv-pres-fila span { font-size: 13px; color: var(--text-soft); }

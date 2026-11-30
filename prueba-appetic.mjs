@@ -282,5 +282,20 @@ eq('4:00 a. m. ya es hoy', jo.jornadaDe(bog('2026-11-03T04:00:00')), '2026-11-03
 eq('cierra 05:00: a las 4:30 sigue siendo ayer', jo.jornadaDe(bog('2026-11-03T04:30:00'), { abre: '18:00', cierra: '05:00' }), '2026-11-02')
 eq('mediodía = hoy', jo.jornadaDe(bog('2026-11-03T12:00:00'), { abre: '11:00', cierra: '23:00' }), '2026-11-03')
 
+// ── 🧾 Registrar gasto: leer la factura de Gemini (guía «Registrar gasto») ──
+const co = await import('./src/utils/compras.js')
+console.log('\n── Compras ──')
+const insC = [{ id: 'cor', nombre: 'Coronita', unidad: 'unidad', presentaciones: [{ id: 'p1', nombre: 'Caja', cantidad: 24 }] }, { id: 'caf', nombre: 'Café en grano', unidad: 'g' }]
+const rG = co.leerRespuestaGemini('Listo:\n```\nAPPETIC-FACTURA\n{"proveedor":{"nombre":"Distri X","nit":"900.123.456-1","telefono":"300 111 2233"},"total":"$ 125.000","lineas":[{"insumo":"Coronita","unidad":"unidad","presentacion":{"nombre":"Caja","cantidad":24},"cuantas":2,"valor":"96.000"},{"insumo":"cafe en grano","unidad":"kg","presentacion":{"nombre":"Bolsa","cantidad":500},"cuantas":2,"valor":24000},{"insumo":"Leche de almendras","nuevo":true,"unidad":"ml","presentacion":{"nombre":"Caja","cantidad":1000},"cuantas":1,"valor":4000},]}\n```')
+eq('total con $ y puntos', rG.total, 125000)
+eq('valor de línea con puntos', rG.lineas[0].valor, 96000)
+const eG = co.emparejar(rG.lineas, insC)
+eq('empareja exacto y su caja', [eG[0].insumoId, eG[0].presentacionId], ['cor', 'p1'])
+eq('empareja sin tildes', eG[1].insumoId, 'caf')
+eq('lo que no existe queda nuevo', eG[2].nuevo, true)
+eq('cuadre: falta $1.000', co.cuadre(eG, rG.total).diferencia, 1000)
+eq('repartir la diferencia cuadra exacto', co.repartirDiferencia(eG, 1000).reduce((a, l) => a + l.valor, 0), 125000)
+eq('2 cajas de 24 = 48 und', co.lineasParaGuardar(eG)[0].cantidad, 48)
+
 console.log(f===0 ? '\n✅ TODO PASA — los dos lados cuadran\n' : `\n❌ ${f} FALLO(S)\n`)
 process.exit(f===0?0:1)

@@ -8,8 +8,6 @@ import { primerNombre } from './CajaVentas'
 import { conTope } from '../../utils/conTope'
 import { avisarDemo } from '../../components/Demo/eventosDemo'
 import { tiene } from '../../utils/plan'
-import { inventarioDe, motivoErrorInventario } from '../../services/inventario'
-import { UNIDADES, aBase, cantidadTxt } from '../../utils/inventario'
 
 // 💸 GASTOS (Caja, guía «Cuentas del negocio» D9 + S13): concepto y valor, y de qué cuenta salió
 // la plata (por defecto el efectivo). Lista por día como las ventas. Equivocarse se arregla
@@ -17,6 +15,7 @@ import { UNIDADES, aBase, cantidadTxt } from '../../utils/inventario'
 const numero = t => Number(String(t).replace(/\D/g, '')) || 0
 
 import { usaRentabilidad, destinoGasto } from '../../utils/rentabilidad'
+import CompraInsumos from './CompraInsumos'
 
 export default function CajaGastos({ local, productos = [], cuentasApi, usuario, esAdmin, demo }) {
   // 💹 ¿Para qué producto? (guía «Cafetería en Appetic» D19 · F5): solo si el local lo prendió.
@@ -26,13 +25,9 @@ export default function CajaGastos({ local, productos = [], cuentasApi, usuario,
   const productosOrden = useMemo(() => [...productos].sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '')), [productos])
   // 📦 Compra de insumos (guía «Mejoras frente a Loggro» D7): el mismo gasto suma al inventario.
   const conInventario = tiene(local, 'inventario')
-  const inv = useMemo(() => (conInventario ? inventarioDe(local.id, { demo }) : null), [conInventario, local.id, demo])
-  const [insumos, setInsumos] = useState([])
-  useEffect(() => inv?.escucharInsumos(l => setInsumos(l.filter(i => i.activo !== false)), () => {}), [inv])
-  const [compra, setCompra] = useState(null) // { insumoId, cantidad }
-  const insumoCompra = insumos.find(i => i.id === compra?.insumoId)
-  const cantCompra = insumoCompra ? aBase(compra.cantidad, insumoCompra.unidad, !!UNIDADES[insumoCompra.unidad]?.grande) : 0
-  const compraIncompleta = !!compra && !(insumoCompra && cantCompra > 0)
+  // 🧾 Registrar gasto (guía «Registrar gasto» D1): primero ¿Insumos o Material para el local?
+  // Sin el Paquete Inventario no se pregunta: todo es como el material (S13).
+  const [clase, setClase] = useState(conInventario ? '' : 'material')
   const cuentas = cuentasDe(local)
   const cuentasSalida = cuentasParaPagar(local)   // sin el datáfono
   const [concepto, setConcepto] = useState('')
@@ -59,21 +54,17 @@ export default function CajaGastos({ local, productos = [], cuentasApi, usuario,
   const ocupado = useRef(false)
   async function anotar(e) {
     e.preventDefault()
-    if (!concepto.trim() || !numero(valor) || compraIncompleta || ocupado.current) return
+    if (!concepto.trim() || !numero(valor) || ocupado.current) return
     ocupado.current = true
     if (!idGasto.current) idGasto.current = cuentasApi.nuevoIdMovimiento()
     setEstado('guardando'); setError('')
     try {
-      await conTope(cuentasApi.registrarMovimiento({ id: idGasto.current, tipo: 'gasto', concepto, monto: numero(valor), cuenta, ...(conDestino ? destinoGasto(destino, repartir, productos) : {}) }, por, local), 12000)
-      if (compra && insumoCompra) {
-        try { await conTope(inv.registrarCompra({ insumoId: insumoCompra.id, cantidad: cantCompra, monto: numero(valor), por, idMov: `compra-${idGasto.current}` }), 12000) }
-        catch (err2) { setError(`El gasto quedó, pero no entró al inventario: ${motivoErrorInventario(err2)}`); return }
-      }
+      await conTope(cuentasApi.registrarMovimiento({ id: idGasto.current, tipo: 'gasto', clase: 'material', concepto, monto: numero(valor), cuenta, ...(conDestino ? destinoGasto(destino, repartir, productos) : {}) }, por, local), 12000)
       idGasto.current = null
       avisarDemo('gasto')
-      setOk(`✓ ${concepto.trim()} · ${cop(numero(valor))}${compra && insumoCompra ? ` · +${cantidadTxt(cantCompra, insumoCompra.unidad)} de ${insumoCompra.nombre}` : ''}`)
+      setOk(`✓ ${concepto.trim()} · ${cop(numero(valor))}`)
       setTimeout(() => setOk(''), 3500)
-      setConcepto(''); setValor(''); setCompra(null)
+      setConcepto(''); setValor(''); if (conInventario) setClase('')
     } catch (err) { setError(motivoErrorCuentas(err)) } finally { ocupado.current = false; setEstado('') }
   }
   const [eliminando, setEliminando] = useState(false)
@@ -87,8 +78,23 @@ export default function CajaGastos({ local, productos = [], cuentasApi, usuario,
   return (
     <div className="pv-panel">
       <h2 className="pv-panel-titulo">💸 Gastos y compras</h2>
-      <form className="pv-card pv-gasto" onSubmit={anotar}>
-        <input className="pv-gasto-concepto" placeholder="¿En qué se gastó? Ej: Carne y pollo" maxLength={60} value={concepto} onChange={e => { idGasto.current = null; setConcepto(e.target.value) }} />
+      {ok && !clase && <p className="pv-ok" role="status">{ok}</p>}
+      {!clase && (
+        <div className="pv-card cg">
+          <p className="cg-pregunta">¿Qué vas a registrar?</p>
+          <div className="cg-opciones">
+            <button type="button" onClick={() => { setClase('insumos'); setOk('') }}><span aria-hidden="true">🧺</span><b>Insumos</b><small>Lo que se usa para vender: café, leche, gaseosas… Suma al inventario.</small></button>
+            <button type="button" onClick={() => { setClase('material'); setOk('') }}><span aria-hidden="true">🪑</span><b>Material para el local</b><small>Sillas, cafetera, escoba, arreglos… Solo concepto y valor.</small></button>
+          </div>
+        </div>
+      )}
+      {clase === 'insumos' && (
+        <CompraInsumos local={local} productos={productos} cuentasApi={cuentasApi} usuario={usuario} esAdmin={esAdmin} demo={demo} conDestino={conDestino}
+          onVolver={() => setClase('')} onListo={msg => { setClase(''); setOk(msg); avisarDemo('gasto'); setTimeout(() => setOk(''), 6000) }} />
+      )}
+      {clase === 'material' && <form className="pv-card pv-gasto" onSubmit={anotar}>
+        {conInventario && <button type="button" className="pv-link cg-volver" onClick={() => setClase('')}>‹ Cambiar</button>}
+        <input className="pv-gasto-concepto" placeholder="¿Qué compraste? Ej: Escoba y trapero" maxLength={60} value={concepto} onChange={e => { idGasto.current = null; setConcepto(e.target.value) }} />
         <input className="pv-gasto-valor" inputMode="numeric" placeholder="$0" value={valor ? cop(numero(valor)) : ''} onChange={e => { idGasto.current = null; setValor(e.target.value) }} />
         {cuentas.length > 1 && (
           <div className="cb-cuentas pv-gasto-cuentas" role="radiogroup" aria-label="De dónde salió la plata">
@@ -98,20 +104,6 @@ export default function CajaGastos({ local, productos = [], cuentasApi, usuario,
                 <span aria-hidden="true">{emojiCuenta(c)}</span>{c.nombre}
               </button>
             ))}
-          </div>
-        )}
-        {conInventario && insumos.length > 0 && (
-          <div className="pv-gasto-compra">
-            <label className="inv-check"><input type="checkbox" checked={!!compra} onChange={e => { idGasto.current = null; setCompra(e.target.checked ? { insumoId: '', cantidad: '' } : null) }} /> 📦 Es compra de insumos (suma al inventario)</label>
-            {compra && (
-              <div className="pv-gasto-compra-campos">
-                <select value={compra.insumoId} onChange={e => { idGasto.current = null; const i = insumos.find(x => x.id === e.target.value); setCompra(c => ({ ...c, insumoId: e.target.value })); if (i && !concepto.trim()) setConcepto(`Compra de ${i.nombre}`) }} aria-label="Qué se compró">
-                  <option value="">¿Qué se compró?</option>
-                  {insumos.map(i => <option key={i.id} value={i.id}>{i.nombre}</option>)}
-                </select>
-                <label><input inputMode="decimal" placeholder="Cantidad" value={compra.cantidad} onChange={e => { idGasto.current = null; setCompra(c => ({ ...c, cantidad: e.target.value })) }} aria-label="Cantidad comprada" /><small>{insumoCompra ? (UNIDADES[insumoCompra.unidad]?.grande || 'und') : ''}</small></label>
-              </div>
-            )}
           </div>
         )}
         {conDestino && (
@@ -133,12 +125,12 @@ export default function CajaGastos({ local, productos = [], cuentasApi, usuario,
             )}
           </div>
         )}
-        <button className="pv-cobrar" disabled={!concepto.trim() || !numero(valor) || compraIncompleta || (conDestino && destino === '__repartir' && !repartir.length) || estado === 'guardando'}>
+        <button className="pv-cobrar" disabled={!concepto.trim() || !numero(valor) || (conDestino && destino === '__repartir' && !repartir.length) || estado === 'guardando'}>
           {estado === 'guardando' ? 'Anotando…' : `Anotar gasto${numero(valor) ? ` · ${cop(numero(valor))}` : ''}`}
         </button>
         {ok && <p className="pv-ok" role="status">{ok}</p>}
         {error && <p className="pv-error" role="alert">⚠️ {error}</p>}
-      </form>
+      </form>}
 
       <div className="pv-card pv-ventas">
         {lista === null ? <p className="pv-vacio">Cargando…</p>
@@ -149,11 +141,12 @@ export default function CajaGastos({ local, productos = [], cuentasApi, usuario,
                 <div className={`pv-venta pv-gasto-fila${g.estado !== 'ok' ? ' eliminada' : ''}`}>
                   <span className="pv-venta-hora">{horaCorta(ms(g.en))}</span>
                   <span className="pv-venta-info">
-                    <b>{g.concepto || 'Gasto'}</b>
+                    <b>{g.clase === 'insumos' ? '🧺 ' : g.clase === 'material' ? '🪑 ' : ''}{g.concepto || 'Gasto'}</b>
                     <small>
                       {g.estado !== 'ok'
                         ? `Eliminado por ${primerNombre(g.eliminado?.por)} · ${g.eliminado?.motivo || ''}`
-                        : `${primerNombre(g.por)} · ${emojiCuenta(cuentas.find(c => c.id === g.cuenta))} ${cuentas.find(c => c.id === g.cuenta)?.nombre || ''}`}
+                        : `${primerNombre(g.por)} · ${emojiCuenta(cuentas.find(c => c.id === g.cuenta))} ${cuentas.find(c => c.id === g.cuenta)?.nombre || ''}${g.lineas?.length ? ` · ${g.lineas.length} ${g.lineas.length === 1 ? 'producto' : 'productos'}` : ''}`}
+                      {g.factura && <> · <a href={g.factura} target="_blank" rel="noreferrer">📎 factura</a></>}
                     </small>
                   </span>
                   <span className="pv-venta-total">− {cop(g.monto)}</span>
