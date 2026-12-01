@@ -9,9 +9,9 @@
 .cu-nav button:disabled { opacity: .3; cursor: default; }
 
 /* El día: + vendiste − gastaste = te quedó */
-.cu-dia { display: grid; gap: 10px; }
-@media (min-width: 900px) { .cu-dia { grid-template-columns: 1fr 1fr 1fr; align-items: stretch; } }
-.cu-bloque { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 14px 16px; display: grid; gap: 4px; align-content: start; box-shadow: var(--shadow-sm); }
+.cu-dia { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+@media (min-width: 900px) { .cu-dia { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; } }
+.cu-bloque { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 14px 16px; display: grid; gap: 4px; align-content: start; box-shadow: var(--shadow-sm); min-width: 0; }
 .cu-bloque h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-soft); display: flex; align-items: center; gap: 8px; }
 .cu-bloque h3 span { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 16px; color: #fff; }
 .cu-bloque.mas h3 span { background: #1B8A4B; }
@@ -29,7 +29,8 @@
 .cu-bloque small { font-size: 12.5px; color: var(--text-soft); }
 .cu-bloque ul { list-style: none; display: grid; gap: 3px; margin-top: 6px; padding-top: 8px; border-top: 1px dashed var(--border); }
 .cu-bloque li { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; font-variant-numeric: tabular-nums; }
-.cu-bloque li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cu-bloque li span { min-width: 0; overflow-wrap: anywhere; }
+.cu-bloque li b { flex-shrink: 0; }
 .cu-nada { color: var(--text-faint); }
 .cu-propinas { font-size: 13px; margin-top: 6px; }
 .cu-wa { justify-self: start; }
