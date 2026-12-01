@@ -4,7 +4,7 @@
 
 - **Tarea:** Dos pedidos de Camilo (audio del 30-nov-2026, cafetería All In): (1) **abrir y cerrar la caja cada día** con base (ej. $100.000), cierre contando efectivo y verificando Nequi, con descuadre (+/−); caja cerrada = no se vende; los fiados se tienen en cuenta. (2) **Una compra para varios productos**: si compra café, que se sume a tinto, café con leche, etc. (hoy cada línea va a un solo producto).
 - **Inicio:** 1 de diciembre de 2026
-- **Estado:** 🟡 Ronda 1 entregada, esperando
+- **Estado:** 🔵 Construyendo — no hay ronda 2: no queda nada que adivinar
 - **Proyecto:** `appetic`
 
 ---
@@ -17,7 +17,16 @@ Que cada día se sepa si la caja cuadra (efectivo y Nequi) con un abrir/cerrar f
 
 ## 2. Decisiones CERRADAS
 
-*(ninguna todavía)*
+| # | Decisión | Por qué |
+|---|----------|---------|
+| D1 | **Abrir y cerrar caja es una opción por local, apagada por defecto.** «Cuentas del negocio» D7 (sin abrir ni cerrar) sigue para los locales que no la prendan. | P1 (choque resuelto por Stiven). |
+| D2 | **Al cerrar se deja la base para mañana y el resto del efectivo se entrega** (sale de la caja hacia quien lo recibe). | P2. |
+| D3 | **Nequi (y cada cuenta que no es efectivo) se verifica escribiendo lo que dice su app**; Appetic compara. | P3. |
+| D4 | **Un descuadre queda anotado y la caja se ajusta a lo contado** (mañana se arranca con lo que de verdad hay). El dueño ve el historial de cierres y quién cerró. | P4. |
+| D5 | **Una compra para varios productos se reparte según lo que cada uno gasta de verdad** (recetas × lo vendido en el período). | P5. |
+| D6 | **Caja cerrada = no se cobra**; primero hay que abrir. | S1. |
+| D7 | **Los pedidos (WhatsApp, mesero, QR) se reciben con la caja cerrada**; solo no se cobran hasta abrir. | S2. |
+| D8 | **El cierre arma el reporte del día** con un botón para mandarlo por WhatsApp. | S3. |
 
 ---
 
@@ -27,6 +36,12 @@ Que cada día se sepa si la caja cuadra (efectivo y Nequi) con un abrir/cerrar f
 - **S2** — Los saldos de Appetic son continuos (`resumen/saldos`): el «debería haber» del cierre = saldo de Efectivo en ese momento (ya incluye base, ventas, gastos, abonos y movimientos). No hace falta sumar a mano. *(de `src/services/cuentas.js`)*
 - **S3** — El conteo de billetes ya existe (🧮 Contar, `ContarCaja.jsx` + `/api/arqueo`): el cierre lo reutiliza.
 - **S4** — Lo fiado no es plata en la caja: en el cierre sale aparte («Fiado hoy»), nunca suma al efectivo esperado. *(guía «Cafetería en Appetic» F4)*
+- **S6** — Config: `local.cajaDiaria = { activa, base }` en *Configuración › Cuentas y pagos* (Paquete Contabilidad). Base por defecto $100.000.
+- **S7** — Abrir: quien abre cuenta el efectivo; si no es la base que debía haber, la diferencia se anota y se ajusta (D4). Se puede reabrir el mismo día si cerraron temprano.
+- **S8** — Abrir y cerrar lo hacen el dueño y el cajero. El cajero ve el descuadre solo si el local tiene «El cajero ve cuánto hay en caja»; si no, cuenta a ciegas como hoy (Loggro D18) y el dueño lo ve en el historial.
+- **S9** — El cierre lo hace el servidor (`/api/caja`, como `/api/arqueo`): lee los saldos, guarda el turno, ajusta y anota la entrega en una sola transacción. Necesita internet.
+- **S10** — La entrega es un «retiro» de Efectivo con concepto «Entrega del cierre · a <quien>»; se elige a quién (los dueños) — no es gasto ni baja la ganancia.
+- **S11** — «Repartir según lo que gasta»: en la línea de la compra, «Repartir entre varios productos» con los productos que llevan ese insumo en su receta ya marcados; el costo se reparte al calcular la rentabilidad (vendido × receta en ese mes); si ninguno se vendió, partes iguales.
 - **S5** — Una línea de compra hoy tiene un solo `destino` (`CompraInsumos.jsx`); el material viejo tenía «repartir entre varios» en partes iguales. *(de `src/utils/rentabilidad.js`)*
 
 ---
@@ -39,23 +54,25 @@ Que cada día se sepa si la caja cuadra (efectivo y Nequi) con un abrir/cerrar f
 
 ## 5. Estado de las rondas
 
-- **Ronda 1 — Visión general** 🟡 entregada, esperando · `Cuestionario-1-Abrir-cerrar-caja.html`
+- **Ronda 1 — Visión general** ✅ respondida · `Cuestionario-1-Abrir-cerrar-caja.html`
+- **Ronda 2** ❌ no se hace: ya no queda nada que adivinar.
 
 ---
 
 ## 6. Incógnitas abiertas
 
-1. ¿Abrir/cerrar es una opción por local o cambia para todos? *(ronda 1)*
-2. ¿Qué pasa con la plata al cerrar (queda la base, se saca lo demás…)? *(ronda 1)*
-3. ¿Cómo se verifica Nequi? *(ronda 1)*
-4. ¿Qué pasa con un descuadre? *(ronda 1)*
-5. ¿Cómo se reparte una compra entre varios productos? *(ronda 1)*
+Ninguna.
 
 ---
 
 ## 7. Plan de implementación
 
-*(al cerrar las rondas)*
+- [ ] 1 · `utils/cajaDiaria.js` (cuadre, entrega, reporte) con pruebas; `api/caja.js` (abrir / cerrar en transacción); reglas `caja/estado` y `turnos` (solo lectura).
+- [ ] 2 · Configuración › Cuentas y pagos › «Abrir y cerrar caja» (activa + base).
+- [ ] 3 · Caja: estado en vivo; cerrada → aviso «Abrir caja» y no se cobra; abierta → botón 🔒 Cerrar en la cabecera; hojas de abrir y de cerrar; reporte por WhatsApp.
+- [ ] 4 · Cuentas: historial de cierres (quién, cuándo, descuadres, entregas).
+- [ ] 5 · Compra para varios productos: «Repartir entre varios» en la línea, con los de la receta marcados; rentabilidad por consumo.
+- [ ] 6 · Probar, build, reglas, subir.
 
 ---
 
