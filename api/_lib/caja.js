@@ -9,11 +9,11 @@
 // Seguridad: sesión de Firebase; dueño (admins), superadmin, demo o cajero ACTIVO; local con la
 // opción prendida y el Paquete Contabilidad. Con `id` fijo, un reintento no abre ni cierra dos veces.
 // Al cajero que cuenta a ciegas (sin «El cajero ve cuánto hay en caja») no se le devuelve el esperado.
-import { conAdmin, sesionDe, cuerpo, SUPERADMINS } from './_lib/admin.js'
-import { estadoPago } from '../src/utils/plan.js'
-import { usaCajaDiaria, armarApertura, armarCierre } from '../src/utils/cajaDiaria.js'
-import { armarMovimiento, deltaMovimiento, saldosMovimiento, docsResumen, esPrivado } from '../src/utils/cuentasCalculo.js'
-import { jornadaDe } from '../src/utils/jornada.js'
+import { conAdmin, sesionDe, cuerpo, SUPERADMINS } from './admin.js'
+import { estadoPago } from '../../src/utils/plan.js'
+import { usaCajaDiaria, armarApertura, armarCierre } from '../../src/utils/cajaDiaria.js'
+import { armarMovimiento, deltaMovimiento, saldosMovimiento, docsResumen, esPrivado } from '../../src/utils/cuentasCalculo.js'
+import { jornadaDe } from '../../src/utils/jornada.js'
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Solo POST' })

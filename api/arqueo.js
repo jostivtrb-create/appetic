@@ -14,9 +14,12 @@ import { estadoPago, tiene } from '../src/utils/plan.js'
 import { jornadaDe } from '../src/utils/jornada.js'
 import { limpiarConteo, sumarConteo } from '../src/utils/arqueo.js'
 import { cuentasDe } from '../src/utils/cuentasDinero.js'
+// 🔐 Abrir/cerrar caja vive aquí (accion: 'abrir' | 'cerrar') para no pasar de 12 funciones en Vercel.
+import cajaDiaria from './_lib/caja.js'
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Solo POST' })
+  if (['abrir', 'cerrar'].includes(cuerpo(req).accion)) return cajaDiaria(req, res)
   const f = await conAdmin(res)
   if (!f) return
   const { getFirestore, FieldValue } = f

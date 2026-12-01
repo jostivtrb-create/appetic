@@ -1,5 +1,5 @@
 // 🔐 ABRIR Y CERRAR CAJA (guía «Abrir y cerrar caja»), sin React ni Firebase: lo usan la pantalla,
-// el servidor (/api/caja) y las pruebas. Opción por local, apagada por defecto (D1).
+// el servidor (/api/arqueo, accion abrir/cerrar) y las pruebas. Opción por local, apagada por defecto (D1).
 //
 //   local.cajaDiaria = { activa, base }
 //   locales/{id}/caja/estado = { abierta, turnoId, desde, por }                       (solo el servidor)

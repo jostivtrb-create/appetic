@@ -1,4 +1,4 @@
-// 🔐 Abrir y cerrar caja — datos (lógica en utils/cajaDiaria.js). Firestore (el servidor /api/caja
+// 🔐 Abrir y cerrar caja — datos (lógica en utils/cajaDiaria.js). Firestore (el servidor /api/arqueo
 // abre y cierra) o DEMO (vista previa: localStorage, con el motor de cuentas de la demo).
 import { collection, doc, onSnapshot, query, orderBy, limit } from 'firebase/firestore'
 import { db, auth } from '../config/firebase'
@@ -11,7 +11,7 @@ function firestoreApi(localId) {
     if (!idToken) throw new Error('sin-sesion')
     let r
     try {
-      r = await fetch('/api/caja', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` }, body: JSON.stringify({ localId, ...body }) })
+      r = await fetch('/api/arqueo', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` }, body: JSON.stringify({ localId, ...body }) })
     } catch { throw new Error('sin-red') }
     const j = await r.json().catch(() => ({}))
     if (!r.ok) throw Object.assign(new Error('caja'), { detalle: j.error || '' })
