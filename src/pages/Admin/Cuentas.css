@@ -91,6 +91,16 @@
 .cu-bajar-btns { display: flex; gap: 8px; }
 
 /* Saldos */
+.cu-negocio { padding: 16px; display: grid; gap: 6px; margin-bottom: 12px; background: #EAF6EF; border-color: #BFE3CC; }
+.cu-negocio.neg { background: #FDECEC; border-color: #F2C4BF; }
+.cu-negocio header { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+.cu-negocio header span { font-size: 20px; }
+.cu-negocio strong { font-size: 32px; font-weight: 900; font-variant-numeric: tabular-nums; color: #1B7A43; line-height: 1.1; }
+.cu-negocio.neg strong { color: var(--danger); }
+.cu-negocio ul { list-style: none; display: grid; gap: 3px; padding: 8px 0 0; margin: 4px 0 4px; border-top: 1px dashed var(--border); }
+.cu-negocio li { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.cu-negocio li b { flex-shrink: 0; }
+.cu-negocio small { font-size: 12px; color: var(--text-soft); }
 .cu-saldos { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
 .cu-saldo { padding: 14px; display: grid; gap: 6px; }
 .cu-saldo header { display: flex; align-items: center; gap: 8px; font-size: 15px; }

@@ -3,10 +3,13 @@ import { cop } from '../../utils/money'
 import { ms } from '../../services/comandas'
 import { motivoErrorCuentas } from '../../services/cuentas'
 import { jornadaDe, etiquetaJornada, horaCorta } from '../../utils/jornada'
-import { cuentasDe, emojiCuenta, cuentasParaPagar } from '../../utils/cuentasDinero'
+import { cuentasDe, emojiCuenta, cuentasParaPagar, nombreCuenta } from '../../utils/cuentasDinero'
 import { conTope } from '../../utils/conTope'
 import { primerNombre } from './CajaVentas'
 import ArqueosLista from './ArqueosLista'
+import FiadosCaja from './FiadosCaja'
+import { desgloseNegocio } from '../../utils/socios'
+import { usaFiado, claseFiado } from '../../utils/fiado'
 
 // 💳 SALDOS (Cuentas, guía «Cuentas del negocio» D7, D24, D25): cuánto hay en cada cuenta. No se
 // abre ni se cierra caja: cada venta suma y el dueño SACA (retiro), METE (ingreso) o MUEVE plata
@@ -18,6 +21,9 @@ const ACCIONES = {
   traslado: { t: 'Mover entre cuentas', ico: '🔁', ayuda: 'Ej.: consignar el efectivo en el banco. No es gasto ni venta.', concepto: 'Nota (opcional)' },
 }
 const ETIQUETA = { gasto: '💸 Gasto', nomina: '👥 Nómina', retiro: '➖ Retiro', ingreso: '➕ Ingreso', traslado: '🔁 Movimiento' }
+// Los que mueven lo que le deben al negocio (fiado) se nombran por lo que son.
+const ETIQUETA_FIADO = { abono: '🤝 Abono', prestamo: '🤝 Préstamo', deuda: '📝 Deuda anotada' }
+const etiqueta = m => ETIQUETA_FIADO[claseFiado(m)] || ETIQUETA[m.tipo]
 const numero = t => Number(String(t).replace(/\D/g, '')) || 0
 
 export default function CuentasSaldos({ local, api, saldos, usuario }) {
@@ -32,7 +38,10 @@ export default function CuentasSaldos({ local, api, saldos, usuario }) {
   const por = { email: (usuario?.email || '').toLowerCase(), nombre: usuario?.displayName || '' }
   useEffect(() => api.escucharMovimientos((l, mas) => { setLista(l); setHayMas(mas) }, e => setError(motivoErrorCuentas(e)), { n }), [api, n])
   const hoy = jornadaDe(Date.now(), local.horario)
-  const nombre = id => cuentas.find(c => c.id === id)?.nombre || 'Cuenta borrada'
+  const nombre = id => nombreCuenta(local, id)
+  const negocio = desgloseNegocio(local, saldos)
+  const fiado = usaFiado(local)
+  const [teDeben, setTeDeben] = useState(null)   // null | 'lista' | 'anotar'
 
   const [eliminando, setEliminando] = useState(false)
   async function eliminar() {
@@ -44,6 +53,25 @@ export default function CuentasSaldos({ local, api, saldos, usuario }) {
 
   return (
     <div className="pv-panel cu-panel">
+      <section className={`pv-card cu-negocio${negocio.total < 0 ? ' neg' : ''}`} aria-label="Saldo del negocio">
+        <header><span aria-hidden="true">📊</span><b>Saldo del negocio</b></header>
+        <strong>{cop(negocio.total)}</strong>
+        <ul>
+          <li><span>💰 En las cajas</span><b>{cop(negocio.cajas)}</b></li>
+          {(fiado || negocio.leDeben !== 0) && <li><span>🤝 Te deben</span><b>{cop(negocio.leDeben)}</b></li>}
+          {negocio.nomina !== 0 && <li><span>👥 Nómina por pagar</span><b className="cu-neg">{cop(negocio.nomina)}</b></li>}
+          {negocio.socios !== 0 && <li><span>🤝 Por entregar a socios</span><b className="cu-neg">{cop(negocio.socios)}</b></li>}
+        </ul>
+        {fiado && (
+          <div className="cu-saldo-acc">
+            <button type="button" onClick={() => setTeDeben('lista')}>💵 Recibir abono</button>
+            <button type="button" onClick={() => setTeDeben('anotar')}>📝 Anotar deuda</button>
+          </div>
+        )}
+        <small>Lo que hay, más lo que te deben, menos lo que debes. Los préstamos que recibió el local no se restan.</small>
+      </section>
+      {teDeben && <FiadosCaja local={local} cuentasApi={api} usuario={usuario} puedeAnotar inicio={teDeben} onCerrar={() => setTeDeben(null)} />}
+
       <div className="cu-saldos">
         {cuentas.map(c => (
           <article key={c.id} className="pv-card cu-saldo">
@@ -72,7 +100,7 @@ export default function CuentasSaldos({ local, api, saldos, usuario }) {
                 <div className={`pv-venta pv-gasto-fila${m.estado !== 'ok' ? ' eliminada' : ''}`}>
                   <span className="pv-venta-hora">{horaCorta(ms(m.en))}</span>
                   <span className="pv-venta-info">
-                    <b>{ETIQUETA[m.tipo]}{m.tipo === 'nomina' ? ` · ${m.trabajador || ''}` : m.concepto ? ` · ${m.concepto}` : ''}</b>
+                    <b>{etiqueta(m)}{m.tipo === 'nomina' ? ` · ${m.trabajador || ''}` : m.concepto ? ` · ${m.concepto}` : ''}</b>
                     <small>{m.estado !== 'ok'
                       ? `Eliminado por ${primerNombre(m.eliminado?.por)} · ${m.eliminado?.motivo || ''}`
                       : `${primerNombre(m.por)} · ${m.tipo === 'traslado' ? `${nombre(m.cuenta)} → ${nombre(m.cuentaDestino)}` : nombre(m.cuenta)}`}</small>
@@ -92,7 +120,7 @@ export default function CuentasSaldos({ local, api, saldos, usuario }) {
           <div className="pv-hoja pv-detalle" role="dialog" aria-modal="true" aria-label="Eliminar movimiento" onClick={e => e.stopPropagation()}>
             <button type="button" className="pv-hoja-x" aria-label="Cerrar" onClick={() => setBorrando(null)}>✕</button>
             <h2>Eliminar movimiento</h2>
-            <p className="pv-nota">{ETIQUETA[borrando.tipo]} · {cop(borrando.monto)}. La plata vuelve a como estaba y queda tachado con tu nombre.</p>
+            <p className="pv-nota">{etiqueta(borrando)} · {cop(borrando.monto)}. La plata vuelve a como estaba y queda tachado con tu nombre.</p>
             <textarea className="pv-motivo" autoFocus maxLength={140} placeholder="¿Por qué se elimina? (obligatorio)" value={motivo} onChange={e => setMotivo(e.target.value)} />
             <div className="pv-eliminar-acc">
               <button type="button" className="pv-link" onClick={() => setBorrando(null)}>Volver</button>

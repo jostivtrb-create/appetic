@@ -414,6 +414,10 @@
 .fi-lista b { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--acc); }
 .fi-abono { display: grid; gap: 10px; }
 .fi-abono h3 { font-size: 17px; font-weight: 900; }
+.fi-anotar { width: 100%; }
+.fi-mas { justify-self: center; }
+.fi-sugeridos { display: flex; flex-wrap: wrap; gap: 6px; }
+.fi-sugeridos button { font: inherit; font-size: 13px; font-weight: 700; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); cursor: pointer; }
 .fi-sub { font-size: 13px; font-weight: 700; color: var(--text-soft); }
 .pv-gasto-repartir { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 12px; margin-top: 8px; max-height: 220px; overflow-y: auto; }
 .pv-gasto-repartir small { grid-column: 1 / -1; color: var(--text-soft); font-weight: 700; }

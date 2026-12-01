@@ -91,12 +91,17 @@ export function totalesSemana(resumenes, desde, hasta) {
   }
   return { ventas, costos }
 }
-// La plata del negocio = lo que hay en las cajas − lo que se le debe a socios y a la gente.
-export function saldoNegocioDe(local, saldos) {
-  const dinero = cuentasDe(local).reduce((a, c) => a + num(saldos?.[c.id]), 0)
-  const deudas = Object.entries(saldos || {}).filter(([k]) => k.startsWith('entregar_') || k === 'nominaPorPagar').reduce((a, [, v]) => a + num(v), 0)
-  return dinero + deudas
+// El SALDO DEL NEGOCIO (como «Saldo del negocio» de Infiniity) = lo que hay en las cajas
+// + lo que le deben (fiados, préstamos del local, deudas anotadas) − lo que se le debe a socios
+// y a la nómina. Los préstamos que el local recibió NO se restan (igual que en Infiniity).
+export function desgloseNegocio(local, saldos) {
+  const cajas = cuentasDe(local).reduce((a, c) => a + num(saldos?.[c.id]), 0)
+  const leDeben = num(saldos?.fiado)
+  const nomina = num(saldos?.nominaPorPagar)
+  const socios = Object.entries(saldos || {}).filter(([k]) => k.startsWith('entregar_')).reduce((a, [, v]) => a + num(v), 0)
+  return { cajas, leDeben, nomina, socios, total: cajas + leDeben + nomina + socios }
 }
+export const saldoNegocioDe = (local, saldos) => desgloseNegocio(local, saldos).total
 
 // La fecha que cierra la semana más reciente: el día anterior al último `diaCierre` (hasta hoy).
 export function hastaDelUltimoCierre(diaCierre, hoy) {

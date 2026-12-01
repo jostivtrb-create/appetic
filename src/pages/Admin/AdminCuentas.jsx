@@ -19,7 +19,7 @@ import CuentasSocios from './CuentasSocios'
 import CuentasCierres from './CuentasCierres'
 import { usaCajaDiaria } from '../../utils/cajaDiaria'
 import { cajaDiariaDe } from '../../services/cajaDiaria'
-import { usaSocios } from '../../utils/socios'
+import { usaSocios, desgloseNegocio } from '../../utils/socios'
 import { HorarioEditor } from './Horario'
 import { PanelHero, PanelCuerpo, PanelLado, useEntrar } from './PanelPagina'
 import './Cobro.css'
@@ -53,7 +53,7 @@ export default function AdminCuentas({ local, productos, demo, usuario, onUpdate
   const [saldos, setSaldos] = useState({})
   useEffect(() => api.escucharSaldos(setSaldos, () => {}), [api])
   const cuentas = cuentasDe(local)
-  const totalPlata = cuentas.reduce((s, c) => s + (saldos[c.id] || 0), 0)
+  const negocio = desgloseNegocio(local, saldos)
 
   const entrar = useEntrar()
   const elegir = id => { setVista(id); entrar.abrir() }
@@ -71,7 +71,7 @@ export default function AdminCuentas({ local, productos, demo, usuario, onUpdate
     <div className={`pv cu cu2${entrar.abierto ? ' pp-dentro' : ''}`} style={coloresComanda(local).vars}>
       <PanelHero miga={local.nombre} icono="📊" titulo="Cuentas" sub="Lo que vendes, lo que gastas y lo que te queda" chips={[
         ...cuentas.slice(0, 2).map(c => ({ t: `${emojiCuenta(c)} ${c.tipo === 'efectivo' ? 'En caja' : c.nombre}: ${cop(saldos[c.id] || 0)}` })),
-        { t: `💰 Plata del negocio: ${cop(totalPlata)}`, tono: 'ok' },
+        { t: `📊 Saldo del negocio: ${cop(negocio.total)}`, tono: negocio.total < 0 ? 'aviso' : 'ok' },
       ]} />
 
       <PanelCuerpo entrar={entrar} titulo={actual.label} lado={
