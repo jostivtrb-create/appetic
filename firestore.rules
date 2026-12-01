@@ -369,6 +369,17 @@ service cloud.firestore {
         allow delete: if esSuperadmin() && esLocalDemo(localId);   // «Reiniciar demo»
       }
 
+      // 🔐 Abrir y cerrar caja (guía «Abrir y cerrar caja»): el estado de la caja y los turnos los
+      // escribe SOLO el servidor (/api/caja). Dueño y cajero los leen (para saber si se puede cobrar).
+      match /caja/{docId} {
+        allow read: if puedeCaja(localId);
+        allow write: if false;
+      }
+      match /turnos/{turnoId} {
+        allow read: if puedeCaja(localId);
+        allow write: if false;
+      }
+
       // 🤝 Semanas cerradas de los socios (guía «Cafetería en Appetic» F7): las escribe SOLO el servidor
       // (/api/tareas-diarias con firebase-admin). Los dueños las leen.
       match /cierres/{cierreId} {

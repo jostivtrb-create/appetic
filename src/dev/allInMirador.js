@@ -66,6 +66,7 @@ export const MIRADOR_LOCAL = {
   usaCocina: false,
   fiado: true,          // 🤝 hoy fían (Deuda) y reciben abonos
   rentabilidad: true,   // 💹 cada compra dice para qué producto
+  cajaDiaria: { activa: true, base: 100000 }, // 🔐 abrir y cerrar caja cada día (pedido de Camilo)
   cajeroVeSaldos: true, // 💵 quien atiende ve Efectivo y Nequi y puede moverlos (como el POS de Infiniity)
   nominaAuto: true,     // 👥 la nómina diaria se anota sola según el horario
   nominaAutoDesde: '2026-12-01',

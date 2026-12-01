@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { usaRentabilidad, rentabilidadPorProducto } from '../../utils/rentabilidad'
 import { cuentasNegocioDe } from '../../services/cuentas'
+import { inventarioDe } from '../../services/inventario'
 import { sembrarSiVacio } from '../../services/cuentasEjemplo'
 import { estadisticasEntre } from '../../services/stats'
 import { cop } from '../../utils/money'
@@ -15,6 +16,9 @@ import { descargarExcel, descargarPdf, descargarParaFacturar } from './exportarM
 import CuentasSaldos from './CuentasSaldos'
 import CuentasNomina from './CuentasNomina'
 import CuentasSocios from './CuentasSocios'
+import CuentasCierres from './CuentasCierres'
+import { usaCajaDiaria } from '../../utils/cajaDiaria'
+import { cajaDiariaDe } from '../../services/cajaDiaria'
 import { usaSocios } from '../../utils/socios'
 import { HorarioEditor } from './Horario'
 import { PanelHero, PanelCuerpo, PanelLado, useEntrar } from './PanelPagina'
@@ -54,7 +58,13 @@ export default function AdminCuentas({ local, productos, demo, usuario, onUpdate
   const entrar = useEntrar()
   const elegir = id => { setVista(id); entrar.abrir() }
   // 🤝 Socios (F7): una parte más de Cuentas, solo si el local la prendió.
-  const vistas = usaSocios(local) ? [...VISTAS, { id: 'socios', ico: '🤝', label: 'Socios', nota: 'Reparto, cierres y préstamos' }] : VISTAS
+  const vistas = [
+    ...VISTAS,
+    ...(usaSocios(local) ? [{ id: 'socios', ico: '🤝', label: 'Socios', nota: 'Reparto, cierres y préstamos' }] : []),
+    // 🔐 Historial de abrir y cerrar caja (guía «Abrir y cerrar caja» D4).
+    ...(usaCajaDiaria(local) ? [{ id: 'cierres', ico: '🔐', label: 'Cierres de caja', nota: 'Quién abrió y cerró, y si cuadró' }] : []),
+  ]
+  const cajaApi = useMemo(() => (usaCajaDiaria(local) ? cajaDiariaDe(local, api, { demo }) : null), [local, api, demo])
   const actual = vistas.find(v => v.id === vista) || vistas[0]
 
   return (
@@ -73,6 +83,7 @@ export default function AdminCuentas({ local, productos, demo, usuario, onUpdate
           {vista === 'saldos' && <CuentasSaldos local={local} api={api} saldos={saldos} usuario={usuario} />}
           {vista === 'nomina' && <CuentasNomina local={local} api={api} usuario={usuario} demo={demo} />}
           {vista === 'socios' && usaSocios(local) && <CuentasSocios local={local} api={api} saldos={saldos} usuario={usuario} demo={demo} onUpdate={onUpdate} />}
+          {vista === 'cierres' && cajaApi && <CuentasCierres local={local} cajaApi={cajaApi} />}
           {vista === 'horario' && <HorarioEditor local={local} api={api} demo={demo} usuario={usuario} />}
         </div>
       </PanelCuerpo>
@@ -340,7 +351,7 @@ function Mes({ local, api, demo }) {
             </section>
           </div>
 
-          {usaRentabilidad(local) && <RentabilidadMes api={api} mes={mes} />}
+          {usaRentabilidad(local) && <RentabilidadMes api={api} mes={mes} local={local} demo={demo} />}
 
           <section className="pv-card cu-bajar">
             <div>
@@ -371,17 +382,21 @@ function Mes({ local, api, demo }) {
 
 // 💹 Rentabilidad por producto del mes (guía «Cafetería en Appetic» D19 · F5): lo vendido de cada
 // producto menos las compras asignadas a él. «Varios» aparte.
-function RentabilidadMes({ api, mes }) {
+function RentabilidadMes({ api, mes, local, demo }) {
   const [r, setR] = useState(null)
+  // Las recetas, para repartir las compras «para varios productos» según lo que gasta cada uno.
+  const [recetas, setRecetas] = useState(null)
+  useEffect(() => inventarioDe(local.id, { demo }).escucharRecetas(setRecetas, () => setRecetas({})), [local.id, demo])
   useEffect(() => {
+    if (recetas === null) return undefined
     let vivo = true
     setR(null)
     const desde = `${mes}-01`, hasta = `${mes}-31`
     Promise.all([api.ventasEntre(desde, hasta), api.movimientosEntre(desde, hasta)])
-      .then(([v, m]) => { if (vivo) setR(rentabilidadPorProducto(v, m)) })
+      .then(([v, m]) => { if (vivo) setR(rentabilidadPorProducto(v, m, recetas)) })
       .catch(() => { if (vivo) setR('error') })
     return () => { vivo = false }
-  }, [api, mes])
+  }, [api, mes, recetas])
   return (
     <section className="pv-card cu-rentab">
       <h3>💹 Cuánto deja cada producto</h3>

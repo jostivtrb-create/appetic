@@ -28,6 +28,10 @@ export default function CompraInsumos({ local, productos = [], cuentasApi, usuar
   const [insumos, setInsumos] = useState([])
   const [proveedores, setProveedores] = useState([])
   useEffect(() => inv.escucharInsumos(l => setInsumos(l.filter(i => i.activo !== false)), () => {}), [inv])
+  // Recetas: para marcar solos los productos que llevan ese insumo al repartir una compra.
+  const [recetas, setRecetas] = useState({})
+  useEffect(() => (conDestino ? inv.escucharRecetas(setRecetas, () => {}) : undefined), [inv, conDestino])
+  const conInsumo = insumoId => productos.filter(p => (recetas[p.id]?.items || []).some(x => x.insumoId === insumoId)).map(p => p.id)
   useEffect(() => (esAdmin ? inv.escucharProveedores(setProveedores, () => {}) : undefined), [inv, esAdmin])
   const productosOrden = useMemo(() => [...productos].sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '')), [productos])
 
@@ -115,7 +119,9 @@ export default function CompraInsumos({ local, productos = [], cuentasApi, usuar
           const i = insumos.find(x => x.id === insumoId)
           await conTope(inv.agregarPresentaciones(insumoId, [...(i?.presentaciones || []), pres]), 12000)
         }
-        const d = l.destino && l.destino !== 'varios' ? { destino: l.destino, destinoNombre: productos.find(p => p.id === l.destino)?.nombre || '' } : l.destino === 'varios' ? { destino: 'varios' } : {}
+        const d = l.destino === '__repartir' && (l.repartir || []).length
+          ? { destinos: l.repartir.map(id => ({ id, nombre: productos.find(p => p.id === id)?.nombre || '' })) }
+          : l.destino && l.destino !== 'varios' && l.destino !== '__repartir' ? { destino: l.destino, destinoNombre: productos.find(p => p.id === l.destino)?.nombre || '' } : l.destino === 'varios' ? { destino: 'varios' } : {}
         finales.push({ ...l, insumoId, nombre: l.nombre.trim() || insumos.find(i => i.id === insumoId)?.nombre || '', ...d })
       }
       // 2) Proveedor (S10): nuevo o actualizado con los insumos que trae.
@@ -259,11 +265,31 @@ export default function CompraInsumos({ local, productos = [], cuentasApi, usuar
               )}
               <small className="cg-resumen">{base > 0 ? `Entran ${cantidadTxt(base, l.unidad)}` : ''}{base > 0 && numero(l.valor) ? ` · ${cop(Math.round(numero(l.valor) / base * (UNIDADES[l.unidad]?.grande ? UNIDADES[l.unidad].factor : 1)))} / ${UNIDADES[l.unidad]?.grande || 'und'}` : ''}</small>
               {conDestino && (
-                <select className="cg-destino" value={l.destino} onChange={e => cambiar(l.k, { destino: e.target.value })} aria-label="Para qué producto es">
-                  <option value="">💹 ¿Para qué producto? (sin asignar)</option>
-                  <option value="varios">Varios (gas, hielo, aseo…)</option>
-                  {productosOrden.map(p => <option key={p.id} value={p.id}>{p.nombre}</option>)}
-                </select>
+                <>
+                  <select className="cg-destino" value={l.destino} aria-label="Para qué producto es"
+                    onChange={e => cambiar(l.k, { destino: e.target.value, ...(e.target.value === '__repartir' && !(l.repartir || []).length ? { repartir: conInsumo(l.insumoId) } : {}) })}>
+                    <option value="">💹 ¿Para qué producto? (sin asignar)</option>
+                    <option value="__repartir">Para varios productos (según lo que gasta cada uno)</option>
+                    <option value="varios">Varios (gas, hielo, aseo…)</option>
+                    {productosOrden.map(p => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+                  </select>
+                  {l.destino === '__repartir' && (
+                    <div className="cg-repartir">
+                      <small>{(l.repartir || []).length ? `Se reparte entre ${(l.repartir || []).length} según lo que cada uno gasta de ${l.nombre || 'este insumo'} (sus recetas × lo vendido).` : 'Marca los productos que usan este insumo.'}</small>
+                      <div className="cg-repartir-lista">
+                        {productosOrden.map(p => {
+                          const on = (l.repartir || []).includes(p.id)
+                          return (
+                            <label key={p.id} className={`cg-chip${on ? ' on' : ''}`}>
+                              <input type="checkbox" checked={on} onChange={e => cambiar(l.k, { repartir: e.target.checked ? [...(l.repartir || []), p.id] : (l.repartir || []).filter(x => x !== p.id) })} />
+                              {p.nombre}
+                            </label>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </>
               )}
             </li>
           )

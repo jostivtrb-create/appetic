@@ -82,7 +82,7 @@ function useFrecuentes(localId) {
   return [cuenta, sumar]
 }
 
-export default function CajaVender({ local, productos, api, cuentasApi, demo, usuario, porCobrar, onVenta, modo = 'caja', impresora = null }) {
+export default function CajaVender({ local, productos, api, cuentasApi, demo, usuario, porCobrar, onVenta, modo = 'caja', impresora = null, cajaCerrada = false }) {
   const esMesero = modo === 'mesero'
   const conCocina = usaCocina(local)
   // 🔒 Cuentas por mesa: solo Empresario (guía «Blindaje», respuesta del 3-nov). Los demás dejan la
@@ -298,6 +298,8 @@ export default function CajaVender({ local, productos, api, cuentasApi, demo, us
   const comandaDelCobro = useRef(null)
   const ventaDelCobro = useRef(null)
   function abrirCobro(soloComanda = null) {
+    // 🔐 Con la caja cerrada no se cobra (guía «Abrir y cerrar caja» D6); los pedidos sí entran.
+    if (cajaCerrada) { avisar('🔐 Abre la caja para poder cobrar'); return }
     comandaDelCobro.current = null
     ventaDelCobro.current = null
     if (soloComanda) { setCobro({ comandas: [soloComanda], conLineas: false, titulo: etiquetaDestino(soloComanda.destino) }); return }
@@ -430,7 +432,7 @@ export default function CajaVender({ local, productos, api, cuentasApi, demo, us
   const selColor = grupo?.color || 'var(--cm-mesa)'
   const nombreSel = grupo ? etiquetaDestino(grupo.destino) : esMesero ? 'Pedido nuevo' : 'Venta rápida'
   const puedeCobrar = (lineas.length || grupo?.comandas.length) && (!grupo || grupo.listo) && !enviando
-  const textoCobrar = grupo && !grupo.listo ? 'Se cobra al terminar'
+  const textoCobrar = cajaCerrada ? '🔐 Abre la caja para cobrar' : grupo && !grupo.listo ? 'Se cobra al terminar'
     : `Cobrar ${(lineas.length || grupo?.comandas.length) ? cop(totalTicket) : ''}`
 
   const Ficha = p => {

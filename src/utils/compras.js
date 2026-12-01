@@ -149,5 +149,7 @@ export function lineasParaGuardar(lineas) {
     presentacion: { nombre: l.presentacion.nombre, cantidad: num(l.presentacion.cantidad) || 1 },
     cuantas: num(l.cuantas), cantidad: cantidadBase(l.cuantas, l.presentacion), valor: Math.round(num(l.valor)),
     ...(l.destino ? { destino: l.destino, ...(l.destinoNombre ? { destinoNombre: l.destinoNombre } : {}) } : {}),
+    // Para varios productos (guía «Abrir y cerrar caja» D5): se reparte según lo que gasta cada uno.
+    ...(Array.isArray(l.destinos) && l.destinos.length ? { destinos: l.destinos.map(d => ({ id: d.id, nombre: d.nombre })), reparto: 'consumo' } : {}),
   }))
 }

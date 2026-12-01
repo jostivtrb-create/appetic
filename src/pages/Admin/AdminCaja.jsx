@@ -13,6 +13,9 @@ import CajaGastos from './CajaGastos'
 import ContarCaja from './ContarCaja'
 import FiadosCaja from './FiadosCaja'
 import MoverCaja from './MoverCaja'
+import { CajaCerradaAviso, AbrirCaja, CerrarCaja } from './CajaDiaria'
+import { cajaDiariaDe } from '../../services/cajaDiaria'
+import { usaCajaDiaria } from '../../utils/cajaDiaria'
 import { usaFiado } from '../../utils/fiado'
 import ImpresoraBoton, { useImpresora } from './Impresora'
 import { tiene } from '../../utils/plan'
@@ -57,6 +60,13 @@ export default function AdminCaja({ local, productos, demo, usuario, esAdmin }) 
   const [contando, setContando] = useState(false)
   const [fiados, setFiados] = useState(false)
   const [moviendo, setMoviendo] = useState(false)
+  // 🔐 Abrir y cerrar caja (guía «Abrir y cerrar caja»): opción por local.
+  const conCajaDiaria = usaCajaDiaria(local)
+  const cajaApi = useMemo(() => (conCajaDiaria ? cajaDiariaDe(local, cuentasApi, { demo }) : null), [conCajaDiaria, local, cuentasApi, demo])
+  const [estadoCaja, setEstadoCaja] = useState(null)
+  useEffect(() => cajaApi ? cajaApi.escucharEstado(setEstadoCaja, () => setEstadoCaja({ abierta: false })) : undefined, [cajaApi])
+  const cajaCerrada = conCajaDiaria && estadoCaja !== null && !estadoCaja.abierta
+  const [hojaCaja, setHojaCaja] = useState('') // '' | abrir | cerrar
   const [aviso, setAviso] = useState('')
   const impresora = useImpresora(local, 'caja')
   // 📦 Aviso de recarga (D8): lo que se está acabando, a la vista del dueño y del cajero.
@@ -106,6 +116,7 @@ export default function AdminCaja({ local, productos, demo, usuario, esAdmin }) 
           ))}
           <div className="pv-kpi"><small>Hoy · {dia?.nVentas || 0} {(dia?.nVentas || 0) === 1 ? 'venta' : 'ventas'}</small><b>{cop(dia?.ventas || 0)}</b></div>
           <ImpresoraBoton local={local} uso="caja" impresora={impresora} estilo={coloresComanda(local).vars} />
+          {conCajaDiaria && estadoCaja?.abierta && <button type="button" className="pv-contar" onClick={() => setHojaCaja('cerrar')} aria-label="Cerrar caja" title="Cerrar caja">🔒<span>Cerrar</span></button>}
           {puedeMover && <button type="button" className="pv-contar" onClick={() => setMoviendo(true)} aria-label="Mover plata entre cuentas" title="Mover plata entre cuentas">🔁<span>Mover</span></button>}
           {usaFiado(local) && <button type="button" className="pv-contar" onClick={() => setFiados(true)} aria-label="Fiados y abonos" title="Fiados y abonos">🤝<span>Fiados</span></button>}
           {tiene(local, 'arqueo') && <button type="button" className="pv-contar" onClick={() => setContando(true)} aria-label="Contar la caja" title="Contar la caja">🧮<span>Contar</span></button>}
@@ -130,11 +141,14 @@ export default function AdminCaja({ local, productos, demo, usuario, esAdmin }) 
         </button>
       )}
 
+      {vista === 'vender' && cajaCerrada && <CajaCerradaAviso local={local} onAbrir={() => setHojaCaja('abrir')} />}
       {vista === 'vender' && (
-        <CajaVender local={localVenta} productos={productosVenta} api={api} cuentasApi={cuentasApi} demo={demo} usuario={usuario} porCobrar={porCobrar} impresora={impresora} />
+        <CajaVender cajaCerrada={cajaCerrada} local={localVenta} productos={productosVenta} api={api} cuentasApi={cuentasApi} demo={demo} usuario={usuario} porCobrar={porCobrar} impresora={impresora} />
       )}
       {vista === 'ventas' && <CajaVentas local={local} cuentasApi={cuentasApi} usuario={usuario} esAdmin={esAdmin} impresora={impresora} />}
       {vista === 'gastos' && <CajaGastos local={local} productos={productos} cuentasApi={cuentasApi} usuario={usuario} esAdmin={esAdmin} demo={demo} />}
+      {hojaCaja === 'abrir' && <AbrirCaja local={local} api={cajaApi} onCerrar={() => setHojaCaja('')} />}
+      {hojaCaja === 'cerrar' && <CerrarCaja local={local} api={cajaApi} dia={dia ? { ...dia, jornada: hoy } : { jornada: hoy }} usuario={usuario} onCerrar={() => setHojaCaja('')} />}
       {aviso && <p className="pv-ok pv-aviso-caja" role="status">{aviso}</p>}
       {moviendo && <MoverCaja local={local} cuentasApi={cuentasApi} usuario={usuario} saldos={saldos} verSaldos={verSaldos} onCerrar={msg => { setMoviendo(false); if (msg) { setAviso(msg); setTimeout(() => setAviso(''), 4000) } }} />}
       {fiados && <FiadosCaja local={local} cuentasApi={cuentasApi} usuario={usuario} onCerrar={() => setFiados(false)} />}

@@ -305,5 +305,22 @@ eq('al migrar se debe solo lo del saldo', na.deudaNomina(migN, -200000).all, 200
 eq('un día nuevo suma', na.deudaNomina([...migN, { tipo: 'nomina', cuenta: 'nominaPorPagar', trabajadorId: 'all', monto: 40000, estado: 'ok' }], -240000).all, 240000)
 eq('pagando todo queda en 0', na.deudaNomina([...migN, { tipo: 'traslado', cuentaDestino: 'nominaPorPagar', trabajadorId: 'all', monto: 200000, estado: 'ok' }], 0).all, 0)
 
+// ── 🔐 Abrir y cerrar caja + compra para varios productos (guía «Abrir y cerrar caja») ──
+const cd = await import('./src/utils/cajaDiaria.js')
+const rt = await import('./src/utils/rentabilidad.js')
+console.log('\n── Caja diaria ──')
+const locCD = { pagos: [{ id: 'efectivo', nombre: 'Efectivo', tipo: 'efectivo' }, { id: 'nequi', nombre: 'Nequi', tipo: 'transferencia' }], cajaDiaria: { activa: true, base: 100000 }, suscripcion: { plan: 'empresario', estado: 'cortesia' } }
+const ci = cd.armarCierre({ local: locCD, saldos: { efectivo: 310000, nequi: 85000 }, contados: { efectivo: 309000, nequi: 85000 }, entregadoA: 'Camilo' })
+eq('cierre: faltan $1.000 en efectivo', ci.cuentas[0].diferencia, -1000)
+eq('cierre: se entregan $209.000 y quedan $100.000', [ci.entregado, ci.quedaEnCaja], [209000, 100000])
+eq('cierre: ajuste + entrega', ci.movimientos.map(m => `${m.tipo}:${m.monto}`), ['retiro:1000', 'retiro:209000'])
+eq('apertura que cuadra no ajusta', cd.armarApertura({ local: locCD, saldos: { efectivo: 100000 }, contado: 100000 }).movimientos.length, 0)
+const ventasR = [{ estado: 'ok', items: [{ productoId: 'tinto', nombre: 'Tinto', cantidad: 10, precio: 20000 }, { productoId: 'leche', nombre: 'Café con leche', cantidad: 5, precio: 20000 }] }]
+const recR = { tinto: { items: [{ insumoId: 'cafe', cantidad: 10 }] }, leche: { items: [{ insumoId: 'cafe', cantidad: 20 }] } }
+const movR = [{ tipo: 'gasto', estado: 'ok', monto: 30000, lineas: [{ insumoId: 'cafe', valor: 30000, reparto: 'consumo', destinos: [{ id: 'tinto', nombre: 'Tinto' }, { id: 'leche', nombre: 'Café con leche' }] }] }]
+const rr = rt.rentabilidadPorProducto(ventasR, movR, recR)
+eq('café repartido por lo que gasta cada uno (100 g vs 100 g)', rr.productos.map(p => [p.id, p.costo]).sort(), [['leche', 15000], ['tinto', 15000]])
+eq('sin ventas se reparte en partes iguales', rt.repartirPor(30001, [{ id: 'a' }, { id: 'b' }]).map(x => x.v).reduce((a, b) => a + b, 0), 30001)
+
 console.log(f===0 ? '\n✅ TODO PASA — los dos lados cuadran\n' : `\n❌ ${f} FALLO(S)\n`)
 process.exit(f===0?0:1)

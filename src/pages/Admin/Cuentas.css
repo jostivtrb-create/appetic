@@ -283,3 +283,20 @@
   .sx-botones .pv-cobrar { flex: 1; }
 }
 .cu-opc { font-weight: 600; color: var(--text-soft); text-transform: none; letter-spacing: 0; }
+
+/* 🔐 Cierres de caja (guía «Abrir y cerrar caja» D4) */
+.cie-lista { padding: 4px 16px; }
+.cie-fila { display: grid; gap: 4px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.cie-fila:last-child { border-bottom: 0; }
+.cie-fila header { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.cie-fila header b { font-size: 15px; font-weight: 900; }
+.cie-fila > small { font-size: 12.5px; color: var(--text-soft); }
+.cie-estado { font-size: 12.5px; font-weight: 900; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+.cie-estado.ok { background: #EAF7EF; color: #1E8A4C; }
+.cie-estado.falta { background: #FDECEC; color: #B3261E; }
+.cie-estado.sobra { background: #EAF1FC; color: #1F5FAD; }
+.cie-estado.abierta { background: var(--brand-orange-tint); color: var(--brand-orange); }
+.cie-cuentas { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.cie-cuentas em { font-style: normal; font-weight: 800; }
+.cie-cuentas em.falta { color: #B3261E; }
+.cie-cuentas em.sobra { color: #1F5FAD; }

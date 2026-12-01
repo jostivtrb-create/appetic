@@ -10,7 +10,28 @@ import { tiene } from './plan.js'
 
 export const usaRentabilidad = local => local?.rentabilidad === true && tiene(local, 'cuentas')
 
-export function rentabilidadPorProducto(ventas = [], movimientos = []) {
+// Cuánto de un insumo gastó cada producto en las ventas del período (unidades vendidas × receta).
+export function consumoPorProducto(ventas = [], recetas = {}, insumoId) {
+  const c = {}
+  for (const v of ventas) {
+    if (v.estado && v.estado !== 'ok') continue
+    for (const it of v.items || []) {
+      const r = (recetas[it.productoId]?.items || []).find(x => x.insumoId === insumoId)
+      if (r) c[it.productoId] = (c[it.productoId] || 0) + (Number(it.cantidad) || 1) * (Number(r.cantidad) || 0)
+    }
+  }
+  return c
+}
+// Reparte `monto` entre `destinos` según `pesos` (o en partes iguales si nadie tiene peso). Cuadra exacto.
+export function repartirPor(monto, destinos, pesos = {}) {
+  const total = destinos.reduce((a, d) => a + (pesos[d.id] || 0), 0)
+  const partes = destinos.map(d => ({ d, v: total > 0 ? Math.floor(monto * (pesos[d.id] || 0) / total) : Math.floor(monto / destinos.length) }))
+  const resto = monto - partes.reduce((a, x) => a + x.v, 0)
+  if (partes.length) { const k = partes.reduce((m, x, i) => (x.v > partes[m].v ? i : m), 0); partes[k].v += resto }
+  return partes
+}
+
+export function rentabilidadPorProducto(ventas = [], movimientos = [], recetas = {}) {
   const prod = {}
   const asegura = (id, nombre) => (prod[id] = prod[id] || { id, nombre: nombre || id, vendido: 0, n: 0, costo: 0 })
   for (const v of ventas) {
@@ -29,8 +50,13 @@ export function rentabilidadPorProducto(ventas = [], movimientos = []) {
     // Compra con líneas (guía «Registrar gasto» S6): cada línea dice su producto.
     if (Array.isArray(m.lineas) && m.lineas.length) {
       for (const l of m.lineas) {
-        if (l.destino === 'varios') varios += Number(l.valor) || 0
-        else if (l.destino) asegura(l.destino, l.destinoNombre).costo += Number(l.valor) || 0
+        const valor = Number(l.valor) || 0
+        if (Array.isArray(l.destinos) && l.destinos.length) {
+          // Para varios productos: según lo que cada uno gastó de ese insumo en el período (D5).
+          const pesos = l.reparto === 'consumo' && l.insumoId ? consumoPorProducto(ventas, recetas, l.insumoId) : {}
+          for (const { d, v } of repartirPor(valor, l.destinos, pesos)) asegura(d.id, d.nombre).costo += v
+        } else if (l.destino === 'varios') varios += valor
+        else if (l.destino) asegura(l.destino, l.destinoNombre).costo += valor
       }
       continue
     }
