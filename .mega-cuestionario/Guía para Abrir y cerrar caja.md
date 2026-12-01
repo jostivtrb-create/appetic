@@ -4,7 +4,7 @@
 
 - **Tarea:** Dos pedidos de Camilo (audio del 30-nov-2026, cafetería All In): (1) **abrir y cerrar la caja cada día** con base (ej. $100.000), cierre contando efectivo y verificando Nequi, con descuadre (+/−); caja cerrada = no se vende; los fiados se tienen en cuenta. (2) **Una compra para varios productos**: si compra café, que se sume a tinto, café con leche, etc. (hoy cada línea va a un solo producto).
 - **Inicio:** 1 de diciembre de 2026
-- **Estado:** 🔵 Construido y probado en la rama (1-dic) · faltan reglas, `main` y prenderlo en la cafetería
+- **Estado:** ✅ Terminado (1-dic-2026) · en producción · la opción queda apagada en la cafetería hasta que el dueño la prenda
 - **Proyecto:** `appetic`
 
 ---
@@ -72,7 +72,7 @@ Ninguna.
 - [x] 3 · Caja: estado en vivo; cerrada → aviso «Abrir caja» y no se cobra; abierta → botón 🔒 Cerrar en la cabecera; hojas de abrir y de cerrar; reporte por WhatsApp.
 - [x] 4 · Cuentas: historial de cierres (quién, cuándo, descuadres, entregas).
 - [x] 5 · Compra para varios productos: «Repartir entre varios» en la línea, con los de la receta marcados; rentabilidad por consumo.
-- [~] 6 · Probado y en la rama · faltan: desplegar reglas (`caja`, `turnos`) con la llave, subir a `main` con permiso, prender la opción en la cafetería.
+- [x] 6 · Probado, reglas (`caja`, `turnos`) desplegadas y subido a `main`. Prenderla: Configuración › Cuentas y pagos › Abrir y cerrar caja.
 
 ---
 
@@ -81,3 +81,4 @@ Ninguna.
 - **1-dic-2026** — Audio de Camilo transcrito; investigación y ronda 1.
 - **1-dic-2026** — Construido. `src/utils/cajaDiaria.js` (abrir, cerrar, ajuste, entrega, reporte) + `api/caja.js` (una transacción: turno, estado, ajustes y entrega como movimientos con sus resúmenes) + `src/services/cajaDiaria.js` (Firestore y vista previa). Caja: con la caja cerrada sale «🔐 La caja está cerrada · Abrir caja» y cobrar avisa «Abre la caja para cobrar» (los pedidos siguen entrando, D7); abierta, 🔒 Cerrar en la cabecera. Cierre: lo vendido hoy por cuenta y lo fiado, efectivo contado y lo que dice cada app (Nequi), la entrega a quién (los socios sugeridos) y el reporte por WhatsApp. Cuentas › 🔐 Cierres de caja: historial con quién abrió/cerró, descuadre por cuenta y entrega. Config: «Abrir y cerrar caja» con la base. Compra para varios productos: «Para varios productos (según lo que gasta cada uno)» con los productos que llevan ese insumo en su receta ya marcados; la rentabilidad reparte con `consumoPorProducto` (vendido × receta) y, si nadie lo vendió, en partes iguales. 6 pruebas nuevas en `prueba-appetic.mjs`. Probado en la vista previa (abrir, cobrar bloqueado, cerrar con descuadre, historial, repartir).
 - *Decidido sobre la marcha:* en el celular, los botones de la cabecera de la Caja (🔒 🔁 🤝 🧮) pasan a una segunda fila para que los saldos no se monten; el ajuste y la entrega son «Meter/Sacar» (no cambian la ganancia).
+- **1-dic-2026** — Reglas desplegadas y subido a `main`. Cuestionario HTML borrado.
