@@ -28,6 +28,8 @@ export default function ConfigPagos({ local, onUpdate }) {
   const [nominaAuto, setNominaAuto] = useState(local?.nominaAuto === true)
   // 🤝 Socios y cierre semanal (F7): se configuran en Cuentas › Socios.
   const [socios, setSocios] = useState(local?.socios?.activo === true)
+  // 💵 El cajero ve cuánto hay en caja y puede mover entre cuentas (1-dic-2026).
+  const [cajeroSaldos, setCajeroSaldos] = useState(local?.cajeroVeSaldos === true)
   const conLink = usaLinkPago(local) // el link de pago viene con el Paquete Domicilios
   const [nueva, setNueva] = useState({ nombre: '', tipo: 'transferencia', llave: '' })
   const [estado, setEstado] = useState('')
@@ -37,7 +39,7 @@ export default function ConfigPagos({ local, onUpdate }) {
   const entrar = useEntrar()
   const [sel, setSel] = useState(() => cuentasDe(local)[0]?.id || 'nueva')
   const elegir = id => { setSel(id); entrar.abrir() }
-  const foto = JSON.stringify({ lista, cocina, fiado, rentab, nominaAuto, socios })
+  const foto = JSON.stringify({ lista, cocina, fiado, rentab, nominaAuto, socios, cajeroSaldos })
   const inicial = useRef(foto)
   const sinGuardar = foto !== inicial.current
 
@@ -67,6 +69,7 @@ export default function ConfigPagos({ local, onUpdate }) {
       }))
       await onUpdate({ pagos, usaCocina: cocina, fiado: conFiado && fiado, rentabilidad: conFiado && rentab,
         nominaAuto: conFiado && nominaAuto,
+        cajeroVeSaldos: conFiado && cajeroSaldos,
         socios: { ...(local?.socios || {}), activo: conFiado && socios, ...(socios && !local?.socios?.desde ? { desde: jornadaDe(Date.now(), local?.horario) } : {}) },
         // Desde cuándo se causa: el día que se prende (no se inventa nómina hacia atrás).
         ...(conFiado && nominaAuto && local?.nominaAuto !== true ? { nominaAutoDesde: jornadaDe(Date.now(), local?.horario) } : {}) })
@@ -79,7 +82,7 @@ export default function ConfigPagos({ local, onUpdate }) {
   const i = lista.findIndex(x => x.id === sel)
   const tipoDe = x => TIPOS_CUENTA.find(t => t.id === x.tipo)?.nombre || 'Otra'
   const alCliente = lista.filter(x => x.alCliente).length
-  const titulo = c ? c.nombre || 'Cuenta sin nombre' : sel === 'cocina' ? 'Cocina' : sel === 'fiado' ? 'Fiado' : sel === 'rentab' ? 'Rentabilidad por producto' : sel === 'nomina' ? 'Nómina automática' : sel === 'socios' ? 'Socios y cierre semanal' : 'Nueva cuenta'
+  const titulo = c ? c.nombre || 'Cuenta sin nombre' : sel === 'cocina' ? 'Cocina' : sel === 'fiado' ? 'Fiado' : sel === 'rentab' ? 'Rentabilidad por producto' : sel === 'nomina' ? 'Nómina automática' : sel === 'socios' ? 'Socios y cierre semanal' : sel === 'cajero' ? 'El cajero y la plata' : 'Nueva cuenta'
   const problema = sinNombre ? 'Ponle nombre a todas las cuentas.' : ningunaCliente ? 'Deja al menos una cuenta que el cliente vea al pedir.' : linkMalo ? 'Revisa los links de pago: deben empezar por https://' : ''
 
   return (
@@ -102,7 +105,8 @@ export default function ConfigPagos({ local, onUpdate }) {
             { id: 'fiado', icono: '🤝', nombre: 'Fiado', nota: !conFiado ? 'Paquete Contabilidad' : fiado ? 'Se puede fiar en la Caja' : 'Apagado' },
             { id: 'rentab', icono: '💹', nombre: 'Rentabilidad por producto', nota: !conFiado ? 'Paquete Contabilidad' : rentab ? 'Los gastos se asignan a un producto' : 'Apagado' },
             { id: 'nomina', icono: '👥', nombre: 'Nómina automática', nota: !conFiado ? 'Paquete Contabilidad' : nominaAuto ? 'Se anota sola según el horario' : 'Apagado' },
-            { id: 'socios', icono: '🤝', nombre: 'Socios y cierre semanal', nota: !conFiado ? 'Paquete Contabilidad' : socios ? 'Reparto cada semana' : 'Apagado' }] },
+            { id: 'socios', icono: '🤝', nombre: 'Socios y cierre semanal', nota: !conFiado ? 'Paquete Contabilidad' : socios ? 'Reparto cada semana' : 'Apagado' },
+            { id: 'cajero', icono: '💵', nombre: 'El cajero y la plata', nota: !conFiado ? 'Paquete Contabilidad' : cajeroSaldos ? 'Ve la caja y mueve plata' : 'No ve los saldos' }] },
         ]} />
       }>
         {c && (
@@ -223,6 +227,17 @@ export default function ConfigPagos({ local, onUpdate }) {
               {!conFiado ? <Candado local={local} funcion="cuentas" compacto /> : (
                 <PanelSwitch titulo="Repartir la ganancia cada semana" checked={socios} onChange={v => { setSocios(v); setEstado('') }}
                   texto="Cada semana, de madrugada, se cierra sola: a cada socio le queda su parte «por entregar» y, si el local debe préstamos, se abonan. Los socios, sus % y los préstamos se ponen en Cuentas › Socios." />
+              )}
+            </div>
+          </PanelTarjeta>
+        )}
+
+        {sel === 'cajero' && (
+          <PanelTarjeta icono="💵" titulo="El cajero y la plata" sub="Qué puede ver y hacer quien atiende la caja.">
+            <div className="pp-sub">
+              {!conFiado ? <Candado local={local} funcion="cuentas" compacto /> : (
+                <PanelSwitch titulo="El cajero ve cuánto hay en caja" checked={cajeroSaldos} onChange={v => { setCajeroSaldos(v); setEstado('') }}
+                  texto="Arriba en la Caja ve cuánto hay en Efectivo y en Nequi, y puede usar 🔁 Mover para pasar plata entre ellas. Apagado, solo ve lo vendido hoy y cuenta la caja a ciegas." />
               )}
             </div>
           </PanelTarjeta>

@@ -143,6 +143,10 @@ service cloud.firestore {
     function puedeCaja(localId) {
       return puedeAdministrar(localId) || esCajero(localId);
     }
+    // 💵 ¿El dueño dejó que el cajero vea cuánto hay en caja y mueva plata entre cuentas? (1-dic-2026)
+    function cajeroVeSaldos(localId) {
+      return esCajero(localId) && get(/databases/$(database)/documents/locales/$(localId)).data.get('cajeroVeSaldos', false) == true;
+    }
 
     // ¿Trabaja en el salón, la caja o la cocina de este local (o lo administra)? → comandas.
     function esPersonal(localId) {
@@ -388,7 +392,11 @@ service cloud.firestore {
         allow read: if puedeAdministrar(localId) || (esCajero(localId) && (resource == null || resource.data.tipo == 'gasto'));
         // 🤝 El cajero también registra ABONOS de fiado (traslado desde 'fiado' · guía «Cafetería en Appetic» F4).
         allow create: if (puedeAdministrar(localId) || (esCajero(localId) && (request.resource.data.tipo == 'gasto'
-                                                                              || (request.resource.data.tipo == 'traslado' && request.resource.data.cuenta == 'fiado'))))
+                                                                              || (request.resource.data.tipo == 'traslado' && request.resource.data.cuenta == 'fiado')))
+                          // 🔁 Mover entre cajas (Efectivo ↔ Nequi…), si el dueño lo dejó. Nunca hacia socios ni nómina.
+                          || (cajeroVeSaldos(localId) && request.resource.data.tipo == 'traslado'
+                              && !request.resource.data.cuenta.matches('(fiado|nominaPorPagar|entregar_.*)')
+                              && !request.resource.data.cuentaDestino.matches('(fiado|nominaPorPagar|entregar_.*)')))
                       && request.resource.data.estado == 'ok'
                       && request.resource.data.monto is number
                       && request.resource.data.monto > 0
@@ -481,7 +489,8 @@ service cloud.firestore {
       // El cajero solo SUMA a su día, su mes y los saldos, en los campos de vender y de gastos: no
       // borra resúmenes ni toca la nómina (auditoría «cuentas» H4). El dueño, todo.
       match /resumen/{resId} {
-        allow read: if puedeAdministrar(localId) || (esCajero(localId) && resId.matches('d_.*'));
+        allow read: if puedeAdministrar(localId) || (esCajero(localId) && resId.matches('d_.*'))
+                    || (resId == 'saldos' && cajeroVeSaldos(localId));
         allow write: if puedeAdministrar(localId);
         allow create, update: if esCajero(localId)
                               && (resId == 'saldos'

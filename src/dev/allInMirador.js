@@ -66,6 +66,7 @@ export const MIRADOR_LOCAL = {
   usaCocina: false,
   fiado: true,          // 🤝 hoy fían (Deuda) y reciben abonos
   rentabilidad: true,   // 💹 cada compra dice para qué producto
+  cajeroVeSaldos: true, // 💵 quien atiende ve Efectivo y Nequi y puede moverlos (como el POS de Infiniity)
   nominaAuto: true,     // 👥 la nómina diaria se anota sola según el horario
   nominaAutoDesde: '2026-12-01',
   // 🤝 Los 4 socios al 12,5 % (el otro 50 % queda en el negocio), cierre los miércoles de madrugada.
