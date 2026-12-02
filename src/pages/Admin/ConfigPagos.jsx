@@ -71,13 +71,20 @@ export default function ConfigPagos({ local, onUpdate }) {
         ...(c.llave?.trim() ? { llave: c.llave.trim() } : {}),
         ...(c.tipo !== 'efectivo' && c.link?.trim() ? { link: c.link.trim() } : {}),
       }))
-      await onUpdate({ pagos, usaCocina: cocina, fiado: conFiado && fiado, rentabilidad: conFiado && rentab,
+      const desdeSocios = socios && !local?.socios?.desde ? { desde: jornadaDe(Date.now(), local?.horario) } : {}
+      const comunes = { pagos, usaCocina: cocina, fiado: conFiado && fiado, rentabilidad: conFiado && rentab,
         nominaAuto: conFiado && nominaAuto,
         cajeroVeSaldos: conFiado && cajeroSaldos,
         cajaDiaria: { activa: conFiado && cajaDiaria, base: baseNum },
-        socios: { ...(local?.socios || {}), activo: conFiado && socios, ...(socios && !local?.socios?.desde ? { desde: jornadaDe(Date.now(), local?.horario) } : {}) },
         // Desde cuándo se causa: el día que se prende (no se inventa nómina hacia atrás).
-        ...(conFiado && nominaAuto && local?.nominaAuto !== true ? { nominaAutoDesde: jornadaDe(Date.now(), local?.horario) } : {}) })
+        ...(conFiado && nominaAuto && local?.nominaAuto !== true ? { nominaAutoDesde: jornadaDe(Date.now(), local?.horario) } : {}) }
+      // 🛡️ De socios SOLO se escribe el interruptor (y el «desde»), campo por campo: escribir el objeto
+      // entero con la copia que el panel cargó al abrir borraba los préstamos que se cambiaron después
+      // (pasó el 2-dic-2026 con el préstamo de Perros Criollos).
+      await onUpdate(
+        { ...comunes, socios: { ...(local?.socios || {}), activo: conFiado && socios, ...desdeSocios } },
+        { ...comunes, 'socios.activo': conFiado && socios, ...(desdeSocios.desde ? { 'socios.desde': desdeSocios.desde } : {}) },
+      )
       inicial.current = foto
       setEstado('ok')
     } catch { setEstado('error') }

@@ -4,6 +4,7 @@ import { jornadaDe, sumarDias, etiquetaJornada } from '../../utils/jornada'
 import { cuentasDe, cuentaEfectivo, emojiCuenta, cuentasParaPagar } from '../../utils/cuentasDinero'
 import { motivoErrorCuentas } from '../../services/cuentas'
 import { conTope } from '../../utils/conTope'
+import { getLocalById } from '../../services/locales'
 import { DIAS } from '../../utils/horarioSemana'
 import { diaSemana } from '../../utils/nominaAuto'
 import {
@@ -233,6 +234,13 @@ function AjustesSocios({ local, onUpdate, onCerrar }) {
     if (malo) return
     setEstado('guardando')
     try {
+      // 🛡️ Si alguien cambió los préstamos o los socios mientras esto estaba abierto, no se pisa
+      // (el panel carga el local una vez; guardar con la copia vieja borraba lo nuevo · 2-dic-2026).
+      if (!local.esDemo && !String(local.id || '').startsWith('demo')) {
+        const fresco = await getLocalById(local.id).catch(() => null)
+        const clave = x => JSON.stringify({ p: x?.prestamos || [], s: x?.personas || [] })
+        if (fresco && clave(fresco.socios) !== clave(cfg)) { setEstado('viejo'); return }
+      }
       await onUpdate({ socios: {
         ...cfg, activo: true, diaCierre,
         desde: cfg.desde || jornadaDe(Date.now(), local.horario),
@@ -312,6 +320,7 @@ function AjustesSocios({ local, onUpdate, onCerrar }) {
       </section>
 
       {estado === 'error' && <p className="pv-error" role="alert">No se pudo guardar. Revisa el internet.</p>}
+      {estado === 'viejo' && <p className="pv-error" role="alert">Alguien cambió los socios o los préstamos mientras tenías esto abierto. Recarga la página y vuelve a hacer el cambio.</p>}
       <div className="sx-botones">
         {onCerrar && <button type="button" className="pp-btn" onClick={onCerrar}>Cancelar</button>}
         <button type="button" className="pv-cobrar" disabled={malo || estado === 'guardando'} onClick={guardar}>
