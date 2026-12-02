@@ -327,6 +327,10 @@ function firestoreApi(localId) {
       const s = await getDoc(doc(col(), id))
       return s.exists() ? { id: s.id, ...s.data() } : null
     },
+    // ✏️ Cambiar el número o nombre de una mesa: todas sus comandas por cobrar pasan al destino nuevo.
+    async cambiarDestino(ids, destino) {
+      await Promise.all((ids || []).map(id => updateDoc(doc(col(), id), { destino })))
+    },
     async entregar(comanda) {
       await cambiarSi(comanda, REVISAR.entregar, c => ({
         items: (c.items || []).map(it => it.quitado ? it : { ...it, hecho: true }),
@@ -484,6 +488,10 @@ function demoApi(localId) {
     async obtener(id) {
       const c = leer().find(x => x.id === id)
       return c ? hidratar(c) : null
+    },
+    async cambiarDestino(ids, destino) {
+      const set = new Set(ids || [])
+      escribir(leer().map(c => set.has(c.id) ? { ...c, destino } : c))
     },
     async entregar(comanda) {
       revisarDemo(comanda, REVISAR.entregar)

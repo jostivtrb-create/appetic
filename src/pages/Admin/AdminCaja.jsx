@@ -10,6 +10,7 @@ import { coloresComanda } from './comandaUtils'
 import CajaVender from './CajaVender'
 import CajaVentas from './CajaVentas'
 import CajaGastos from './CajaGastos'
+import CajaInventario from './CajaInventario'
 import ContarCaja from './ContarCaja'
 import FiadosCaja from './FiadosCaja'
 import MoverCaja from './MoverCaja'
@@ -38,6 +39,7 @@ const VISTAS = [
   { id: 'vender', ico: '🛒', label: 'Vender' },
   { id: 'ventas', ico: '🧾', label: 'Ventas' },
   { id: 'gastos', ico: '💸', label: 'Gastos' },
+  { id: 'inventario', ico: '📦', label: 'Inventario' },
 ]
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
 
@@ -124,7 +126,7 @@ export default function AdminCaja({ local, productos, demo, usuario, esAdmin }) 
       </header>
 
       <nav className={`pv-vistas${vista === 'vender' ? ' con-cobro' : ''}`} aria-label="Secciones de la caja">
-        {VISTAS.filter(t => t.id !== 'gastos' || tiene(local, 'gastos')).map(t => (
+        {VISTAS.filter(t => (t.id !== 'gastos' || tiene(local, 'gastos')) && (t.id !== 'inventario' || conInventario)).map(t => (
           <button key={t.id} type="button" className={vista === t.id ? 'on' : ''} aria-current={vista === t.id ? 'page' : undefined}
             onClick={() => { setVista(t.id); avisarDemo(`caja-${t.id}`); window.scrollTo?.({ top: 0, behavior: 'smooth' }) }}>
             <span className="pv-vistas-ico" aria-hidden="true">{t.ico}{t.id === 'vender' && abiertas > 0 && <i>{abiertas}</i>}</span>
@@ -146,9 +148,10 @@ export default function AdminCaja({ local, productos, demo, usuario, esAdmin }) 
         <CajaVender cajaCerrada={cajaCerrada} local={localVenta} productos={productosVenta} api={api} cuentasApi={cuentasApi} demo={demo} usuario={usuario} porCobrar={porCobrar} impresora={impresora} />
       )}
       {vista === 'ventas' && <CajaVentas local={local} cuentasApi={cuentasApi} usuario={usuario} esAdmin={esAdmin} impresora={impresora} />}
+      {vista === 'inventario' && <CajaInventario local={local} demo={demo} />}
       {vista === 'gastos' && <CajaGastos local={local} productos={productos} cuentasApi={cuentasApi} usuario={usuario} esAdmin={esAdmin} demo={demo} />}
       {hojaCaja === 'abrir' && <AbrirCaja local={local} api={cajaApi} onCerrar={() => setHojaCaja('')} />}
-      {hojaCaja === 'cerrar' && <CerrarCaja local={local} api={cajaApi} dia={dia ? { ...dia, jornada: hoy } : { jornada: hoy }} usuario={usuario} onCerrar={() => setHojaCaja('')} />}
+      {hojaCaja === 'cerrar' && <CerrarCaja local={local} api={cajaApi} dia={dia ? { ...dia, jornada: hoy } : { jornada: hoy }} usuario={usuario} saldos={verSaldos ? saldos : null} onCerrar={() => setHojaCaja('')} />}
       {aviso && <p className="pv-ok pv-aviso-caja" role="status">{aviso}</p>}
       {moviendo && <MoverCaja local={local} cuentasApi={cuentasApi} usuario={usuario} saldos={saldos} verSaldos={verSaldos} onCerrar={msg => { setMoviendo(false); if (msg) { setAviso(msg); setTimeout(() => setAviso(''), 4000) } }} />}
       {fiados && <FiadosCaja local={local} cuentasApi={cuentasApi} usuario={usuario} onCerrar={() => setFiados(false)} />}

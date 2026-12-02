@@ -498,6 +498,10 @@
 .dc-fila { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 14.5px; }
 .dc-fila small { color: var(--text-soft); }
 .dc-fila b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dc-debe { padding: 4px 12px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--border); }
+.dc-debe > b { display: block; padding-top: 8px; font-size: 13px; color: var(--text-soft); }
+.dc-debe .dc-fila:last-child { border-bottom: 0; }
+.dc-vivo { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 4px; font-size: 12.5px; color: var(--text-soft); }
 .dc-dif.ok { color: var(--ok, #1B7A43); }
 .dc-dif.sobra { color: #1F5FAD; }
 .dc-dif.falta { color: var(--danger, #C0392B); }

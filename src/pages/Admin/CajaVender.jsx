@@ -385,9 +385,58 @@ export default function CajaVender({ local, productos, api, cuentasApi, demo, us
     setGuardado(g => ({ ...g, nuevas: [...g.nuevas, { key, destino }] }))
     setSel(key)
   }
-  function cerrarNueva() {
-    setGuardado(g => ({ carts: { ...g.carts, [sel]: [] }, nuevas: g.nuevas.filter(n => n.key !== sel) }))
-    setSel('rapida')
+  function cerrarNueva(key = sel) {
+    setGuardado(g => ({ carts: { ...g.carts, [key]: [] }, nuevas: g.nuevas.filter(n => n.key !== key) }))
+    if (sel === key) setSel('rapida')
+  }
+  // ＋ Mesa DE UNA (como el POS de antes, pedido de Camilo 2-dic-2026): se abre la mesa libre más baja
+  // (1, 2, 3…) sin preguntar nada; el número o el nombre se cambian manteniendo oprimida la ficha.
+  // Si había algo marcado en Rápida, pasa a la mesa nueva (empezaste a anotar y se quedaron a consumir).
+  const [recien, setRecien] = useState(null)
+  const siguienteMesa = () => {
+    const usadas = new Set(grupos.map(g => Number(g.destino?.mesa)).filter(n => n > 0))
+    let n = 1
+    while (usadas.has(n)) n++
+    return String(n)
+  }
+  function nuevaMesa() {
+    if (!conMesas) { setAbrirCuenta('nueva'); return }
+    const destino = { tipo: 'mesa', mesa: siguienteMesa(), nombre: null }
+    const key = claveMesa(destino)
+    setGuardado(g => {
+      const desdeRapida = sel === 'rapida' ? (g.carts.rapida || []) : []
+      return { carts: { ...g.carts, [key]: [...(g.carts[key] || []), ...desdeRapida], ...(sel === 'rapida' ? { rapida: [] } : {}) }, nuevas: [...g.nuevas, { key, destino }] }
+    })
+    setSel(key)
+    setRecien(key)
+    setTimeout(() => setRecien(r => (r === key ? null : r)), 3200)
+  }
+  // ✏️ Mantener oprimida una ficha (o clic derecho en el PC): cambiar número/nombre o eliminarla.
+  const [editando, setEditando] = useState(null)   // el grupo
+  const presionMesa = useRef({ t: null, abrio: false })
+  const empezarPresionMesa = g => {
+    presionMesa.current.abrio = false
+    clearTimeout(presionMesa.current.t)
+    presionMesa.current.t = setTimeout(() => { presionMesa.current.abrio = true; try { navigator.vibrate?.(30) } catch { /* nada */ } setEditando(g) }, 500)
+  }
+  const soltarPresionMesa = () => clearTimeout(presionMesa.current.t)
+  async function renombrar(g, destino) {
+    const k = claveMesa(destino) || (g.comandas.length ? `c:${g.comandas[0].id}` : `n:${uid()}`)
+    if (k !== g.key && grupos.some(x => x.key === k)) { avisar(`${etiquetaDestino(destino)} ya está abierta`); return }
+    setEditando(null)
+    if (etiquetaDestino(destino) === etiquetaDestino(g.destino) && destino.tipo === g.destino?.tipo) return
+    if (g.comandas.length) {
+      try { await conTope(api.cambiarDestino(g.comandas.map(c => c.id), destino), 12000) }
+      catch (e) { avisar(e instanceof SinRed ? 'Sin conexión: no se cambió la mesa' : 'No se pudo cambiar la mesa'); return }
+    }
+    setGuardado(gd => {
+      const carts = { ...gd.carts }
+      if (k !== g.key) { carts[k] = [...(gd.carts[k] || []), ...(gd.carts[g.key] || [])]; delete carts[g.key] }
+      const nuevas = gd.nuevas.filter(n => n.key !== g.key)
+      if (!g.comandas.length || gd.nuevas.some(n => n.key === g.key)) nuevas.push({ key: k, destino })
+      return { carts, nuevas }
+    })
+    if (sel === g.key) setSel(k)
   }
 
   // ── Atajos de teclado (PC) ──
@@ -404,7 +453,7 @@ export default function CajaVender({ local, productos, api, cuentasApi, demo, us
     presion.current.t = setTimeout(() => { presion.current.abrio = true; try { navigator.vibrate?.(30) } catch { /* nada */ } setReceta(p) }, 500)
   }
   const soltarPresion = () => clearTimeout(presion.current.t)
-  const hayModal = !!(abierto || cobro || abrirCuenta || info)
+  const hayModal = !!(abierto || cobro || abrirCuenta || info || editando)
   const enviar = () => { if (!lineas.length) return; if (grupo) mandar(); else setAbrirCuenta('dejar') }
   const accion = useRef({}); accion.current = { abrirCobro: esMesero ? enviar : abrirCobro, tocar, resultados, hayModal }
   useEffect(() => {
@@ -590,13 +639,16 @@ export default function CajaVender({ local, productos, api, cuentasApi, demo, us
         </button>
         {grupos.map(g => (
           <button type="button" key={g.key} style={{ '--mesa': g.color }}
-            className={`pv-cuenta mesa${sel === g.key ? ' on' : ''}${g.listo && g.comandas.length ? ' lista' : ''}${g.vieja ? ' vieja' : ''}`}
-            onClick={() => setSel(g.key)} title={g.vieja ? 'Tiene comandas de días anteriores sin cobrar' : undefined}>
+            className={`pv-cuenta mesa${sel === g.key ? ' on' : ''}${g.listo && g.comandas.length ? ' lista' : ''}${g.vieja ? ' vieja' : ''}${recien === g.key ? ' recien' : ''}`}
+            onClick={() => { if (presionMesa.current.abrio) { presionMesa.current.abrio = false; return } setSel(g.key) }}
+            onPointerDown={() => empezarPresionMesa(g)} onPointerUp={soltarPresionMesa} onPointerLeave={soltarPresionMesa} onPointerCancel={soltarPresionMesa}
+            onContextMenu={e => { e.preventDefault(); soltarPresionMesa(); setEditando(g) }}
+            title={g.vieja ? 'Tiene comandas de días anteriores sin cobrar' : 'Mantén oprimida para cambiar el número o eliminarla'}>
             <b><i className="pv-cuenta-punto" aria-hidden="true" />{etiquetaCorta(g.destino)}</b>
             <small>{g.comandas.length ? `${cop(g.total)}${g.listo ? ' · lista' : ''}` : 'abierta'}{g.vieja ? ' · de otro día' : ''}</small>
           </button>
         ))}
-        <button type="button" className="pv-cuenta nueva" onClick={() => setAbrirCuenta('nueva')}>
+        <button type="button" className="pv-cuenta nueva" onClick={nuevaMesa}>
           <b>{conMesas ? '＋ Mesa' : '＋ Cuenta'}</b>
           <small>abrir cuenta</small>
         </button>
@@ -672,7 +724,12 @@ export default function CajaVender({ local, productos, api, cuentasApi, demo, us
         ? <ProductWizard key={abierto.id} producto={abierto} onCerrar={() => setAbierto(null)} onAgregar={agregarDesdeModal} />
         : <ProductModal key={abierto.id} producto={abierto} compacto textoNotas={conCocina ? 'Nota para cocina' : 'Nota'} onCerrar={() => setAbierto(null)} onAgregar={agregarDesdeModal} />)}
 
-      {abrirCuenta && <AbrirCuenta local={local} conMesas={conMesas} modo={abrirCuenta} conCocina={conCocina} onCerrar={() => setAbrirCuenta(null)} onElegir={elegirDestino} />}
+      {abrirCuenta && <AbrirCuenta local={local} conMesas={conMesas} modo={abrirCuenta} conCocina={conCocina} sugerida={conMesas ? siguienteMesa() : ''} onCerrar={() => setAbrirCuenta(null)} onElegir={elegirDestino} />}
+      {editando && (
+        <AbrirCuenta local={local} conMesas={conMesas} modo="editar" conCocina={conCocina} inicial={editando.destino}
+          onCerrar={() => setEditando(null)} onElegir={d => renombrar(editando, d)}
+          onEliminar={editando.comandas.length ? null : () => { cerrarNueva(editando.key); setEditando(null) }} />
+      )}
 
       {cobro && (
         <Cobro
@@ -720,11 +777,12 @@ export default function CajaVender({ local, productos, api, cuentasApi, demo, us
 }
 
 // ＋ Mesa: número por teclado, otro nombre o para llevar.
-function AbrirCuenta({ local, conMesas, modo, conCocina, onCerrar, onElegir }) {
-  const [tipo, setTipo] = useState(conMesas ? 'mesa' : 'llevar')
+function AbrirCuenta({ local, conMesas, modo, conCocina, onCerrar, onElegir, sugerida = '', inicial = null, onEliminar = null }) {
+  const tipoInicial = inicial ? (inicial.tipo === 'mesa' ? (inicial.mesa ? 'mesa' : 'nombre') : 'llevar') : (conMesas ? 'mesa' : 'llevar')
+  const [tipo, setTipo] = useState(tipoInicial)
   const tipos = conMesas ? [['mesa', '🪑 Mesa'], ['nombre', '✏️ Nombre'], ['llevar', '🥡 Para llevar']] : [['llevar', '🥡 Para llevar']]
-  const [mesa, setMesa] = useState('')
-  const [nombre, setNombre] = useState('')
+  const [mesa, setMesa] = useState(inicial?.mesa ? String(inicial.mesa) : sugerida)
+  const [nombre, setNombre] = useState(inicial?.nombre || '')
   const destino = tipo === 'llevar' ? { tipo: 'llevar', mesa: null, nombre: nombre.trim() || null }
     : tipo === 'nombre' ? { tipo: 'mesa', mesa: null, nombre: nombre.trim() || null }
       : { tipo: 'mesa', mesa: mesa || null, nombre: null }
@@ -733,7 +791,7 @@ function AbrirCuenta({ local, conMesas, modo, conCocina, onCerrar, onElegir }) {
     <div className="pv-hoja-fondo centro" onClick={onCerrar}>
       <div className="pv-hoja pv-abrir" role="dialog" aria-modal="true" aria-label="Abrir cuenta" onClick={e => e.stopPropagation()}>
         <button type="button" className="pv-hoja-x" aria-label="Cerrar" onClick={onCerrar}>✕</button>
-        <h2>{modo === 'dejar' ? (conCocina ? '¿Para dónde va?' : '¿A qué cuenta?') : 'Abrir cuenta'}</h2>
+        <h2>{modo === 'editar' ? `Cambiar ${etiquetaDestino(inicial)}` : modo === 'dejar' ? (conCocina ? '¿Para dónde va?' : '¿A qué cuenta?') : 'Abrir cuenta'}</h2>
         <div className="cb-mini pv-abrir-tipo" role="radiogroup">
           {tipos.map(([v, t]) => (
             <button key={v} role="radio" aria-checked={tipo === v} className={tipo === v ? 'on' : ''} onClick={() => setTipo(v)}>{t}</button>
@@ -744,8 +802,9 @@ function AbrirCuenta({ local, conMesas, modo, conCocina, onCerrar, onElegir }) {
           : <input className="cb-motivo" autoFocus maxLength={30} placeholder={tipo === 'llevar' ? 'Nombre del cliente (opcional)' : 'Ej: Barra, Terraza, Don Carlos'} value={nombre} onChange={e => setNombre(e.target.value)} />}
         {!conMesas && <Candado local={local} funcion="mesas" compacto titulo="Las cuentas por mesa" />}
         <button type="button" className="pv-cobrar" disabled={!listo} onClick={() => onElegir(destino)}>
-          {!listo ? 'Elige la mesa' : modo === 'dejar' && conCocina ? `Mandar a cocina · ${etiquetaDestino(destino)}` : `Listo · ${etiquetaDestino(destino)}`}
+          {!listo ? 'Elige la mesa' : modo === 'editar' ? `Guardar · ${etiquetaDestino(destino)}` : modo === 'dejar' && conCocina ? `Mandar a cocina · ${etiquetaDestino(destino)}` : `Listo · ${etiquetaDestino(destino)}`}
         </button>
+        {onEliminar && <button type="button" className="pv-link peligro" onClick={onEliminar}>🗑 Eliminar esta cuenta</button>}
       </div>
     </div>
   )

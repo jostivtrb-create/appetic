@@ -60,7 +60,10 @@ export function AbrirCaja({ local, api, onCerrar }) {
   )
 }
 
-export function CerrarCaja({ local, api, dia, usuario, onCerrar }) {
+// «Debe haber» (pedido de Camilo, 2-dic-2026): quien puede ver los saldos ve, ANTES de contar, cuánto
+// debería haber en cada cuenta y cuánto le deberían entregar; el cierre deja la caja en lo contado, así
+// que esta es la última vez que se ve lo esperado junto a lo real. Sin permiso de saldos, se cuenta a ciegas.
+export function CerrarCaja({ local, api, dia, usuario, onCerrar, saldos = null }) {
   const cuentas = cuentasDe(local).filter(c => c.tipo !== 'datafono')
   const ef = efectivoDe(local)
   const [valores, setValores] = useState({})
@@ -73,6 +76,8 @@ export function CerrarCaja({ local, api, dia, usuario, onCerrar }) {
   const falta = cuentas.some(c => valores[c.id] == null || valores[c.id] === '')
   const efContado = numero(valores[ef.id])
   const entrega = Math.max(0, efContado - baseDe(local))
+  const debe = c => (saldos ? Math.round(Number(saldos[c.id]) || 0) : null)
+  const entregaEsperada = saldos ? Math.max(0, (debe(ef) || 0) - baseDe(local)) : null
 
   async function cerrar() {
     if (falta || estado) return
@@ -96,9 +101,17 @@ export function CerrarCaja({ local, api, dia, usuario, onCerrar }) {
               {cuentas.map(c => <div key={c.id}><small>{c.nombre}</small><b>{cop(dia?.porCuenta?.[c.id] || 0)}</b></div>)}
               {dia?.porCuenta?.fiado ? <div><small>🤝 Fiado</small><b>{cop(dia.porCuenta.fiado)}</b></div> : null}
             </div>
+            {saldos && (
+              <div className="dc-debe">
+                <b>📋 Debe haber</b>
+                {cuentas.map(c => <div key={c.id} className="dc-fila"><span>{emojiCuenta(c)} {c.nombre}</span><b>{cop(debe(c))}</b></div>)}
+                {entregaEsperada > 0 && <div className="dc-fila"><span>📤 Te deberían entregar (sobre la base de {cop(baseDe(local))})</span><b>{cop(entregaEsperada)}</b></div>}
+              </div>
+            )}
             {cuentas.map(c => (
               <label key={c.id} className="cb-campo"><span>{emojiCuenta(c)} {c.tipo === 'efectivo' ? '¿Cuánto efectivo hay? (cuéntalo)' : `¿Qué dice la app de ${c.nombre}?`}</span>
                 <input inputMode="numeric" placeholder="$0" value={valores[c.id] ? cop(numero(valores[c.id])) : valores[c.id] === '0' ? '$0' : ''} onChange={e => setValores(v => ({ ...v, [c.id]: e.target.value.replace(/\D/g, '') }))} />
+                {saldos && valores[c.id] != null && valores[c.id] !== '' && <small className="dc-vivo">Debe haber {cop(debe(c))} · <Dif v={numero(valores[c.id]) - debe(c)} /></small>}
               </label>
             ))}
             {entrega > 0 && (
