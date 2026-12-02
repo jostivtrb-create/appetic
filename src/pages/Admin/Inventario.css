@@ -61,6 +61,7 @@
   .inv-barra { width: 56px; }
 }
 .inv-aviso-caja { width: 100%; text-align: left; font: inherit; cursor: pointer; margin-top: 10px; }
+.inv-aviso-enlazar { width: 100%; text-align: left; font: inherit; cursor: pointer; margin-bottom: 12px; }
 .pv-gasto-compra { display: grid; gap: 8px; padding: 10px; border-radius: 12px; border: 1px dashed var(--border); }
 .pv-gasto-compra-campos { display: grid; grid-template-columns: minmax(0, 1fr) 130px; gap: 8px; }
 .pv-gasto-compra-campos select, .pv-gasto-compra-campos input { font: inherit; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: inherit; min-width: 0; width: 100%; }

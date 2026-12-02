@@ -11,6 +11,7 @@ import { conTope } from '../../utils/conTope'
 import { PanelHero, PanelCuerpo, PanelLado, useEntrar } from './PanelPagina'
 import './Caja.css'
 import './Inventario.css'
+import './Cobro.css'
 
 // 📦 INVENTARIO (guía «Mejoras frente a Loggro» paso 4 · guía «Paquetes» D5 y D13). Solo el dueño.
 //   📦 Insumos     → lo que hay, el mínimo y el costo; tocar uno para editarlo o anotar una merma.
@@ -23,7 +24,7 @@ import './Inventario.css'
 // lista de la izquierda (en el celular, lista que entra al detalle). Lo de adentro no cambió.
 const VISTAS = [
   { id: 'insumos', ico: '📦', label: 'Insumos', nota: 'Lo que hay, el mínimo y el costo' },
-  { id: 'recetas', ico: '🍳', label: 'Recetas', nota: 'Cuánto gasta cada plato' },
+  { id: 'recetas', ico: '🔗', label: 'Enlazar productos', nota: 'Qué insumos gasta cada producto' },
   { id: 'contar', ico: '🧮', label: 'Contar', nota: 'Conteo físico y ajuste' },
   { id: 'proveedores', ico: '🚚', label: 'Proveedores', nota: 'Pedirles por WhatsApp' },
 ]
@@ -49,10 +50,13 @@ export default function AdminInventario({ local, productos = [], demo, usuario }
   const porId = useMemo(() => Object.fromEntries((insumos || []).map(i => [i.id, i])), [insumos])
   const faltan = porAcabarse(insumos)
   const valor = activos.reduce((s, i) => s + Math.max(0, Number(i.stock) || 0) * (Number(i.costoUnit) || 0), 0)
-  const comun = { local, api, insumos: activos, porId, recetas, proveedores, por, productos }
+  // 🔗 Lo que se vende sin descontar inventario (Camilo no encontraba cómo enlazar, 2-dic-2026).
+  const sinEnlazar = productos.filter(p => !recetas[p.id]?.items?.length)
+  const comun = { local, api, insumos: activos, porId, recetas, proveedores, por, productos, sinEnlazar }
 
   const entrar = useEntrar()
   const elegir = id => { setVista(id); entrar.abrir() }
+  comun.irAEnlazar = () => elegir('recetas')
   const actual = VISTAS.find(v => v.id === vista)
 
   return (
@@ -61,14 +65,15 @@ export default function AdminInventario({ local, productos = [], demo, usuario }
         { t: `📦 ${activos.length} insumos` },
         { t: faltan.length ? `⚠️ ${faltan.length} por acabarse` : '✓ Nada por acabarse', tono: faltan.length ? 'aviso' : 'ok' },
         { t: `💰 Lo que hay vale ${cop(valor)}` },
+        ...(insumos?.length && sinEnlazar.length ? [{ t: `🔗 ${sinEnlazar.length} sin enlazar`, tono: 'aviso' }] : []),
       ]} />
       {error && <p className="pv-error" role="alert">{error}</p>}
 
       <PanelCuerpo entrar={entrar} titulo={actual.label} lado={
         <PanelLado icono="📦" titulo="Inventario" sel={vista} onSel={elegir} grupos={[{ items: VISTAS.map(v => ({
           id: v.id, icono: v.ico, nombre: v.label,
-          nota: v.id === 'insumos' && faltan.length ? `${faltan.length} por acabarse` : v.nota,
-          tono: v.id === 'insumos' && faltan.length ? 'aviso' : null,
+          nota: v.id === 'insumos' && faltan.length ? `${faltan.length} por acabarse` : v.id === 'recetas' && activos.length && sinEnlazar.length ? `${sinEnlazar.length} sin enlazar` : v.nota,
+          tono: (v.id === 'insumos' && faltan.length) || (v.id === 'recetas' && activos.length && sinEnlazar.length) ? 'aviso' : null,
           n: v.id === 'insumos' ? activos.length : v.id === 'proveedores' ? proveedores.length : null,
         })) }]} />
       }>
@@ -96,7 +101,7 @@ function Hoja({ titulo, onCerrar, children }) {
 }
 
 // ─────────────────────────────── 📦 Insumos ───────────────────────────────
-function Insumos({ local, api, insumos, todos, faltan, proveedores, por, cargando }) {
+function Insumos({ local, api, insumos, todos, faltan, proveedores, por, cargando, sinEnlazar = [], irAEnlazar }) {
   const [editando, setEditando] = useState(null) // insumo | 'nuevo'
   const [verInactivos, setVerInactivos] = useState(false)
   const [movs, setMovs] = useState(null)
@@ -110,6 +115,12 @@ function Insumos({ local, api, insumos, todos, faltan, proveedores, por, cargand
           <b>⚠️ {faltan.length === 1 ? 'Se está acabando 1 insumo' : `Se están acabando ${faltan.length} insumos`}</b>
           <span>{faltan.map(i => i.nombre).join(' · ')}</span>
         </div>
+      )}
+      {insumos.length > 0 && sinEnlazar.length > 0 && (
+        <button type="button" className="inv-aviso inv-aviso-enlazar" onClick={irAEnlazar}>
+          <b>🔗 {sinEnlazar.length === 1 ? '1 producto se vende' : `${sinEnlazar.length} productos se venden`} sin descontar inventario</b>
+          <span>Toca aquí para enlazarlos: a cada producto le dices qué insumos gasta.</span>
+        </button>
       )}
       <div className="pv-panel-cab">
         <h2 className="pv-panel-titulo">📦 Lo que hay</h2>
@@ -262,13 +273,24 @@ function InsumoHoja({ api, insumo, proveedores, por, onCerrar }) {
 }
 
 // ─────────────────────────────── 🍳 Recetas ───────────────────────────────
-function Recetas({ api, insumos, porId, recetas, productos }) {
+function Recetas({ api, insumos, porId, recetas, productos, sinEnlazar = [] }) {
   const [abierto, setAbierto] = useState(null)
   const [buscar, setBuscar] = useState('')
-  const lista = productos.filter(p => !buscar || p.nombre?.toLowerCase().includes(buscar.toLowerCase()))
+  const [soloSin, setSoloSin] = useState(false)
+  const enlazado = p => !!recetas[p.id]?.items?.length
+  // Los sin enlazar primero: son los que hay que arreglar.
+  const lista = productos
+    .filter(p => (!buscar || p.nombre?.toLowerCase().includes(buscar.toLowerCase())) && (!soloSin || !enlazado(p)))
+    .sort((a, b) => Number(enlazado(a)) - Number(enlazado(b)))
   return (
     <div className="pv-panel">
-      <p className="pv-nota">Cuánto gasta <b>una</b> unidad de cada plato. Con eso, cada venta descuenta sus insumos y ves cuánto te cuesta y cuánto te deja.</p>
+      <p className="pv-nota"><b>Toca un producto</b> y elige qué insumos gasta y cuánto (por <b>una</b> unidad). Desde ahí, cada venta los descuenta sola del inventario y ves cuánto te cuesta y cuánto te deja.</p>
+      {sinEnlazar.length > 0 && insumos.length > 0 && (
+        <div className="cb-mini" role="radiogroup" aria-label="Qué productos ver">
+          <button type="button" role="radio" aria-checked={!soloSin} className={!soloSin ? 'on' : ''} onClick={() => setSoloSin(false)}>Todos</button>
+          <button type="button" role="radio" aria-checked={soloSin} className={soloSin ? 'on' : ''} onClick={() => setSoloSin(true)}>🔗 Sin enlazar ({sinEnlazar.length})</button>
+        </div>
+      )}
       {!insumos.length && <p className="inv-aviso suave">Primero agrega tus insumos en la pestaña 📦 Insumos.</p>}
       <input className="inv-buscar" placeholder="Buscar plato…" value={buscar} onChange={e => setBuscar(e.target.value)} />
       <div className="pv-card inv-lista">
@@ -277,9 +299,9 @@ function Recetas({ api, insumos, porId, recetas, productos }) {
           const margen = precio > 0 && r ? Math.round(((precio - costo) / precio) * 100) : null
           return (
             <button type="button" key={p.id} className="inv-fila" onClick={() => setAbierto(p)} disabled={!insumos.length}>
-              <span className="inv-fila-nombre"><b>{p.nombre}</b><small>{r?.items?.length ? r.items.map(x => porId[x.insumoId]?.nombre).filter(Boolean).join(', ') : 'Sin receta'}</small></span>
+              <span className="inv-fila-nombre"><b>{p.nombre}</b><small>{r?.items?.length ? r.items.map(x => porId[x.insumoId]?.nombre).filter(Boolean).join(', ') : 'Sin enlazar: no descuenta inventario'}</small></span>
               <span className="inv-fila-stock">{r?.items?.length ? <><b>{cop(costo)}</b><small>cuesta · vale {cop(precio)}</small></> : <small>{cop(precio)}</small>}</span>
-              {margen != null ? <span className={`inv-chip ${margen >= 50 ? 'ok' : margen >= 25 ? 'bajo' : 'agotado'}`}>Deja {margen}%</span> : <span className="inv-chip">＋ Receta</span>}
+              {margen != null ? <span className={`inv-chip ${margen >= 50 ? 'ok' : margen >= 25 ? 'bajo' : 'agotado'}`}>Deja {margen}%</span> : <span className="inv-chip bajo">🔗 Enlazar</span>}
             </button>
           )
         })}
@@ -290,7 +312,7 @@ function Recetas({ api, insumos, porId, recetas, productos }) {
 }
 
 function RecetaHoja({ api, producto, receta, insumos, porId, onCerrar }) {
-  const [filas, setFilas] = useState(() => (receta?.items || []).map(x => ({ insumoId: x.insumoId, cantidad: String(x.cantidad) })))
+  const [filas, setFilas] = useState(() => (receta?.items?.length ? receta.items.map(x => ({ insumoId: x.insumoId, cantidad: String(x.cantidad) })) : [{ insumoId: '', cantidad: '' }]))
   const [estado, setEstado] = useState('')
   const [error, setError] = useState('')
   const limpias = filas.filter(x => x.insumoId && Number(String(x.cantidad).replace(',', '.')) > 0).map(x => ({ insumoId: x.insumoId, cantidad: Number(String(x.cantidad).replace(',', '.')) }))
@@ -303,8 +325,8 @@ function RecetaHoja({ api, producto, receta, insumos, porId, onCerrar }) {
     catch (err) { setError(motivoErrorInventario(err)); setEstado('') }
   }
   return (
-    <Hoja titulo={`Receta · ${producto.nombre}`} onCerrar={onCerrar}>
-      <p className="pv-nota">Lo que gasta <b>una</b> unidad. Las cantidades van en gramos, mililitros o unidades.</p>
+    <Hoja titulo={`🔗 ¿Qué gasta ${producto.nombre}?`} onCerrar={onCerrar}>
+      <p className="pv-nota">Elige cada insumo y cuánto gasta <b>una</b> unidad (en gramos, mililitros o unidades). Ej.: un capuchino → café 18 g, leche 150 ml, vaso 1 und.</p>
       <div className="inv-receta">
         {filas.map((x, k) => {
           const ins = porId[x.insumoId]
@@ -320,7 +342,7 @@ function RecetaHoja({ api, producto, receta, insumos, porId, onCerrar }) {
             </div>
           )
         })}
-        <button type="button" className="pv-link" onClick={() => setFilas(l => [...l, { insumoId: '', cantidad: '' }])}>＋ Agregar insumo</button>
+        <button type="button" className="pv-link" onClick={() => setFilas(l => [...l, { insumoId: '', cantidad: '' }])}>＋ Agregar otro insumo</button>
       </div>
       <div className="inv-costo">
         <div><span>Le cuesta</span><b>{cop(costo)}</b></div>
@@ -329,7 +351,7 @@ function RecetaHoja({ api, producto, receta, insumos, porId, onCerrar }) {
       </div>
       {limpias.some(x => !porId[x.insumoId]?.costoUnit) && <p className="pv-nota">Algún insumo todavía no tiene costo: se calcula con la primera compra.</p>}
       {error && <p className="pv-error" role="alert">⚠️ {error}</p>}
-      <button type="button" className="pv-cobrar" disabled={!!estado} onClick={guardar}>{estado ? 'Guardando…' : 'Guardar receta'}</button>
+      <button type="button" className="pv-cobrar" disabled={!!estado} onClick={guardar}>{estado ? 'Guardando…' : limpias.length ? 'Guardar y enlazar' : 'Guardar'}</button>
     </Hoja>
   )
 }
