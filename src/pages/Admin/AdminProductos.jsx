@@ -8,6 +8,7 @@ import EditorProducto from './EditorProducto'
 import { CategoriaHoja, EliminarCategoria, Ventana } from './CatalogoCategorias'
 import { useArrastre } from './useArrastre'
 import { useEntrar } from './PanelPagina'
+import OrdenarMenu from './OrdenarMenu'
 import './Catalogo.css'
 
 // 🗂️ CATÁLOGO (Configuración → Catálogo), armado como un panel profesional según la maqueta que
@@ -46,6 +47,7 @@ export default function AdminProductos({
   const [hojaCat, setHojaCat] = useState(null)   // null | { nueva: true } | { categoria }
   const [borrarCat, setBorrarCat] = useState(null)
   const [menuCat, setMenuCat] = useState(null)   // id de la categoría con el menú ⋯ abierto
+  const [ordenando, setOrdenando] = useState(false) // ↕️ hoja «Ordenar el menú»
   // 📱 Celular: lista de categorías → se entra a sus productos con «‹ Categorías» (sin burbujas).
   const entrar = useEntrar()
   // ✋ Dejar oprimida una categoría (o clic derecho en el PC) abre sus opciones: moverla, editarla,
@@ -195,11 +197,16 @@ export default function AdminProductos({
           </select>
         </label>
         <label className="ck-filtro">
-          <span className="ck-filtro-lbl">Ordenar:</span>
-          <select value={orden} onChange={e => setOrden(e.target.value)} aria-label="Ordenar productos">
+          <span className="ck-filtro-lbl">Ver:</span>
+          <select value={orden} onChange={e => setOrden(e.target.value)} aria-label="Cómo ver la lista (no cambia el menú)">
             {ORDENES.map(x => <option key={x.id} value={x.id}>{x.nombre}</option>)}
           </select>
         </label>
+        {/* ↕️ Antes se llamaba «Ordenar» el filtro de arriba (que solo cambia cómo se VE la lista) y el
+            orden de verdad era una manija escondida: Camilo creyó que no se podía (3-dic-2026). */}
+        {(onReorderCategorias || onReorderProductos) && (categorias.length > 1 || productos.length > 1) && (
+          <button type="button" className="ck-ordenar" onClick={() => setOrdenando(true)}>↕️ Ordenar el menú</button>
+        )}
       </div>
 
       {productos.length === 0 && !categorias.length
@@ -386,6 +393,7 @@ export default function AdminProductos({
           onGuardarAdicion={onGuardarAdicion}
         />
       )}
+      {ordenando && <OrdenarMenu categorias={categorias} productos={productos} onReorderCategorias={onReorderCategorias} onReorderProductos={onReorderProductos} onCerrar={() => setOrdenando(false)} />}
       {opcionesCat && (() => {
         const cat = categorias.find(c => c.id === opcionesCat)
         if (!cat) return null

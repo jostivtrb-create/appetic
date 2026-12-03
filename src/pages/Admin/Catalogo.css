@@ -335,3 +335,27 @@
 .ck-op-lista button span { font-size: 18px; }
 .ck-op-lista button:active { background: var(--surface-2); }
 .ck-op-lista button.peligro { color: var(--danger); }
+
+/* ↕️ Ordenar el menú (guía «Combos, orden y apariencia» D4-D5): todo con ▲▼, nada de arrastrar */
+.ck-ordenar { grid-column: 1 / -1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 18px; border-radius: 14px; border: 1.5px solid var(--brand-orange); background: var(--surface); color: var(--brand-orange); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
+.ck-ordenar:active { background: var(--brand-orange-tint); }
+@media (min-width: 1024px) { .ck-barra { grid-template-columns: auto minmax(0, 1fr) auto auto auto; } .ck-ordenar { grid-column: auto; min-height: 54px; border-radius: 16px; } }
+.om-lista, .om-prods { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.om-cat { border: 1px solid var(--border); border-radius: 16px; background: var(--surface); overflow: hidden; }
+.om-cat.on { border-color: var(--brand-orange); }
+.om-fila { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 6px; }
+.om-nombre { flex: 1; min-width: 0; display: grid; grid-template-columns: auto auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 8px; align-items: center; text-align: left; padding: 6px; border: 0; background: none; font: inherit; color: var(--text); cursor: pointer; }
+.om-nombre b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.om-nombre small { grid-column: 3; font-size: 12.5px; color: var(--text-soft); }
+.om-n { grid-row: span 2; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: var(--surface-2); font-size: 13px; font-weight: 900; }
+.om-emoji { grid-row: span 2; font-size: 22px; }
+.om-flechas { display: flex; gap: 6px; flex: none; }
+.om-flechas button { width: 44px; height: 44px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface); font-size: 16px; color: var(--text); cursor: pointer; }
+.om-flechas button:active:not(:disabled) { background: var(--brand-orange-tint); border-color: var(--brand-orange); }
+.om-flechas button:disabled { opacity: .3; cursor: default; }
+.om-prods { padding: 0 8px 10px 40px; gap: 6px; }
+.om-prod { background: var(--surface-2); border-radius: 12px; padding: 4px 6px; }
+.om-foto { width: 38px; height: 38px; border-radius: 10px; overflow: hidden; flex: none; background: var(--surface); }
+.om-foto img { width: 100%; height: 100%; object-fit: cover; }
+.om-pnom { flex: 1; min-width: 0; font-size: 14px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.om-listo { width: 100%; margin: 0; }
