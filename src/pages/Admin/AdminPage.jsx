@@ -6,7 +6,7 @@ import { getProductos } from '../../services/productos'
 import {
   agregarProducto, actualizarProducto, borrarProducto, actualizarLocal, guardarFotoExterna,
 } from '../../services/adminLocal'
-import { subirFotoProducto, subirRecetaProducto, subirFotoOpcion, subirBanner, subirFotoExterna, subirImagenAnuncio, subirFotoMenuDelDia } from '../../services/storage'
+import { subirFotoProducto, subirRecetaProducto, subirFotoOpcion, subirBanner, subirLogo, subirFotoExterna, subirImagenAnuncio, subirFotoMenuDelDia } from '../../services/storage'
 import AdminProductos from './AdminProductos'
 import AdminFotosExternas from './AdminFotosExternas'
 import AdminConfig from './AdminConfig'
@@ -353,6 +353,14 @@ export default function AdminPage() {
     return url
   }
 
+  // 🏷️ Sube el logo y lo guarda en local.logo (menú, panel, TV, avisos).
+  async function subirLogoYGuardar(file) {
+    if (demo) { const url = URL.createObjectURL(file); await updateLocal({ logo: url }); return url }
+    const url = await subirLogo(local.id, file)
+    await updateLocal({ logo: url })
+    return url
+  }
+
   // 📺 Imagen de un anuncio de la pantalla de TV (el editor la guarda al pulsar «Guardar anuncio»).
   async function subirImagenDeAnuncio(anuncioId, file) {
     if (demo) return URL.createObjectURL(file)
@@ -539,7 +547,7 @@ export default function AdminPage() {
                 : vista === 'plan' ? <MiPlan local={local} />
                 : vista === 'menu-del-dia' ? <ConfigMenuDelDia key={local.id} local={local} onUpdate={updateLocal} onSubirFoto={subirFotoDelMenuDelDia} />
                 : vista === 'pantalla' ? <ConfigPantalla local={local} productos={productos} slug={slug} onUpdate={updateLocal} onSubirImagen={subirImagenDeAnuncio} />
-                : <AdminConfig local={local} onUpdate={updateLocal} onSubirBanner={subirBannerYGuardar} vista={vista} />}
+                : <AdminConfig local={local} onUpdate={updateLocal} onSubirBanner={subirBannerYGuardar} onSubirLogo={subirLogoYGuardar} vista={vista} />}
             </AdminAjustes>
           )
             : catalogo}

@@ -5,6 +5,7 @@ import { Candado, SalirEnBuscador } from './PlanAvisos'
 import { tiene } from '../../utils/plan'
 import { construirPromptImagenIA } from '../../utils/promptIA'
 import { estaAbierto } from '../../utils/horario'
+import { COLORES_SUGERIDOS, colorDeImagen, esHex, letraSobre, temaDesdeColor } from '../../utils/colores'
 import { PanelHero, PanelCuerpo, PanelLado, PanelTarjeta, PanelSwitch, PanelGuardar, useEntrar } from './PanelPagina'
 import './AdminConfig.css'
 
@@ -68,7 +69,7 @@ function textoDias(dias) {
 // ¿El tramo tiene precio? Vacío = no; «0» escrito = sí (gratis).
 const conPrecio = v => v != null && String(v).trim() !== ''
 
-export default function AdminConfig({ local, onUpdate, onSubirBanner, vista = 'negocio' }) {
+export default function AdminConfig({ local, onUpdate, onSubirBanner, onSubirLogo, vista = 'negocio' }) {
   const ver = v => vista === v
   const [whatsapp, setWhatsapp] = useState(local.whatsapp || '')
   const [abre, setAbre] = useState(local.horario?.abre || '11:00')
@@ -86,6 +87,14 @@ export default function AdminConfig({ local, onUpdate, onSubirBanner, vista = 'n
     return limpio
   })
   const [logoAnim, setLogoAnim] = useState(resolverLogoAnim(local))
+  // 🏷️ Identidad que ahora cambia el dueño (guía «Combos, orden y apariencia» D6-D9). El link (slug) no.
+  const [nombre, setNombre] = useState(local.nombre || '')
+  const [descripcion, setDescripcion] = useState(local.descripcion || '')
+  const colorInicial = esHex(local.tema?.primary) ? '#' + local.tema.primary.replace('#', '').toUpperCase() : '#E0662B'
+  const [color, setColor] = useState(colorInicial)
+  const [logoPreview, setLogoPreview] = useState(local.logo || '')
+  const [subiendoLogo, setSubiendoLogo] = useState(false)
+  const [colorLogo, setColorLogo] = useState(null) // color sugerido por el logo, o null
   // 🌙 Tema de la Caja (guía «Cafetería en Appetic» D4): la de siempre o la oscura del POS de la cafetería.
   const [cajaTema, setCajaTema] = useState(local.cajaTema === 'oscura' ? 'oscura' : 'clara')
   const [ubicacion, setUbicacion] = useState(local.ubicacion || null)
@@ -98,11 +107,11 @@ export default function AdminConfig({ local, onUpdate, onSubirBanner, vista = 'n
   const [avisoBannerIA, setAvisoBannerIA] = useState(null) // null | { prompt }
   // Diseño nuevo (guía «Diseño de pantallas del panel»): lista a la izquierda, una parte a la vez.
   const entrar = useEntrar()
-  const [parte, setParte] = useState(vista === 'apariencia' ? 'portada' : 'whatsapp')
-  useEffect(() => { setParte(vista === 'apariencia' ? 'portada' : 'whatsapp') }, [vista])
+  const [parte, setParte] = useState(vista === 'apariencia' ? 'nombre' : 'whatsapp')
+  useEffect(() => { setParte(vista === 'apariencia' ? 'nombre' : 'whatsapp') }, [vista])
   const elegir = id => { setParte(id); entrar.abrir() }
   // ¿Hay cambios sin guardar? (lo que guarda «Guardar cambios»; banner y buscador se guardan solos)
-  const foto = JSON.stringify({ whatsapp, abre, cierra, dias, domicilio, recoger, maxKm, tarifas, logoAnim, cajaTema, ubicacion })
+  const foto = JSON.stringify({ whatsapp, abre, cierra, dias, domicilio, recoger, maxKm, tarifas, logoAnim, cajaTema, ubicacion, nombre, descripcion, color })
   const inicial = useRef(foto)
   const sinGuardar = foto !== inicial.current
 
@@ -202,6 +211,12 @@ export default function AdminConfig({ local, onUpdate, onSubirBanner, vista = 'n
       recoger,
       logoAnim,
       cajaTema,
+      // 🔒 En la demo para clientes la identidad no se toca (la usa el siguiente visitante).
+      ...(local.esDemo ? {} : {
+        ...(nombre.trim() ? { nombre: nombre.trim().slice(0, 40) } : {}),
+        descripcion: descripcion.trim().slice(0, 140),
+        ...(color !== colorInicial && esHex(color) ? { tema: temaDesdeColor(color, local.tema || {}) } : {}),
+      }),
     }
     if (ubicacion) cambios.ubicacion = ubicacion
     await onUpdate(cambios)
@@ -227,6 +242,30 @@ export default function AdminConfig({ local, onUpdate, onSubirBanner, vista = 'n
     }
     setSubiendoBanner(false)
   }
+  // 🏷️ Logo: se guarda al subirlo; de paso se saca su color por si lo quiere para el menú.
+  async function elegirLogo(e) {
+    const f = e.target.files?.[0]
+    e.target.value = ''
+    if (!f || !onSubirLogo) return
+    const local_ = URL.createObjectURL(f)
+    setLogoPreview(local_)
+    colorDeImagen(local_).then(c => setColorLogo(c && c !== color ? c : null))
+    setSubiendoLogo(true)
+    try {
+      const url = await onSubirLogo(f)
+      if (url) setLogoPreview(url)
+    } catch (err) {
+      console.error('No se pudo subir el logo:', err)
+      alert('No se pudo subir el logo. Intenta de nuevo.')
+      setLogoPreview(local.logo || '')
+    }
+    setSubiendoLogo(false)
+  }
+  async function colorDelLogo() {
+    const c = await colorDeImagen(logoPreview)
+    if (c) { setColor(c); setColorLogo(null) } else alert('No pudimos leer el color de este logo. Elige uno de los de abajo o súbelo de nuevo.')
+  }
+
   // ✨ Crear el banner con IA: arma el prompt (fiel al local + su estética), lo copia y abre Gemini.
   function crearBannerConIA() {
     const prompt = construirPromptImagenIA({ nombre: local.nombre, descripcion: local.descripcion, tipo: 'banner', local })
@@ -252,6 +291,9 @@ export default function AdminConfig({ local, onUpdate, onSubirBanner, vista = 'n
     ...(domicilio && conDomicilio ? [{ id: 'domicilio', icono: '🛵', nombre: 'Precios del domicilio', nota: !ubicacion ? 'Falta la ubicación' : resumenPrecios, tono: faltaDomicilio ? 'aviso' : null }] : []),
     { id: 'buscador', icono: '🔎', nombre: 'Buscador de Appetic', nota: local.enBuscador === false ? 'No sales' : 'Sales en el buscador' },
   ] : [
+    { id: 'nombre', icono: '🏷️', nombre: 'Nombre y frase', nota: nombre.trim() || 'Falta el nombre', tono: nombre.trim() ? null : 'aviso' },
+    { id: 'logo-img', icono: '🔰', nombre: 'Logo', nota: logoPreview ? 'Con logo' : 'Sin logo', tono: logoPreview ? null : 'aviso' },
+    { id: 'colores', icono: '🎨', nombre: 'Colores del menú', nota: color },
     { id: 'portada', icono: '🖼️', nombre: 'Portada del local', nota: bannerPreview ? 'Con foto' : 'Sin foto', tono: bannerPreview ? null : 'aviso' },
     ...(conAnim ? [{ id: 'logo', icono: '✨', nombre: 'Animación del logo', nota: animTxt }] : []),
     { id: 'caja', icono: '💵', nombre: 'Colores de la Caja', nota: cajaTema === 'oscura' ? 'Oscura' : 'Clara (la de siempre)' },
@@ -271,7 +313,7 @@ export default function AdminConfig({ local, onUpdate, onSubirBanner, vista = 'n
     <div className={`ac ac2${entrar.abierto ? ' pp-dentro' : ''}`}>
       {negocio
         ? <PanelHero icono="🏪" titulo="Negocio y horario" sub="Dónde te llegan los pedidos, cuándo abres y cómo entregas" chips={chips} />
-        : <PanelHero icono="🎨" titulo="Apariencia" sub="Cómo se ve tu local: la portada y la animación del logo" chips={chips}
+        : <PanelHero icono="🎨" titulo="Apariencia" sub="Cómo se ve tu local: nombre, logo, colores y portada" chips={chips}
             derecha={bannerPreview ? <div className="ac2-hero-portada"><img src={bannerPreview} alt="" /></div> : null} />}
 
       <PanelCuerpo entrar={entrar} titulo={actual.nombre} lado={
@@ -398,6 +440,77 @@ export default function AdminConfig({ local, onUpdate, onSubirBanner, vista = 'n
         {actual.id === 'buscador' && (
           <PanelTarjeta icono="🔎" titulo="Buscador de Appetic" sub="Se guarda al instante.">
             <div className="pp-sub"><SalirEnBuscador local={local} onUpdate={onUpdate} sinMarco /></div>
+          </PanelTarjeta>
+        )}
+
+        {actual.id === 'nombre' && (
+          <PanelTarjeta icono="🏷️" titulo="Nombre y frase" sub="Cómo se llama tu local y la frase corta que sale debajo. El link de tu local y tus QR no cambian.">
+            {local.esDemo && <p className="pp-ayuda">🔒 En la demo no se cambia: lo ve el siguiente visitante. En tu local, aquí lo cambias tú.</p>}
+            <fieldset className="ac-bloqueo" disabled={local.esDemo}>
+              <label className="pp-campo"><span>Nombre del local</span>
+                <input maxLength={40} value={nombre} onChange={e => setNombre(e.target.value)} placeholder="Ej: Perros Criiollos" />
+              </label>
+              <label className="pp-campo"><span>Frase o descripción <small>(opcional)</small></span>
+                <textarea maxLength={140} rows={3} value={descripcion} onChange={e => setDescripcion(e.target.value)} placeholder="Ej: Perros calientes artesanales desde 2015" />
+              </label>
+              {!nombre.trim() && <p className="ac2-aviso">⚠️ El nombre no puede quedar vacío.</p>}
+            </fieldset>
+          </PanelTarjeta>
+        )}
+
+        {actual.id === 'logo-img' && (
+          <PanelTarjeta icono="🔰" titulo="Logo" sub="Sale en tu menú, en el panel y en el Menú en Pantalla. Se guarda al subirlo.">
+            {local.esDemo && <p className="pp-ayuda">🔒 En la demo no se cambia: lo ve el siguiente visitante. En tu local, aquí lo cambias tú.</p>}
+            <div className="ac2-portada">
+              <div className="ac2-logo-ver">
+                {logoPreview ? <img src={logoPreview} alt="" /> : <span>🔰<small>Sin logo</small></span>}
+                {subiendoLogo && <em>Subiendo…</em>}
+              </div>
+              <div className="ac2-portada-acc">
+                {!local.esDemo && <label className="pp-btn">📱 Subir logo<input type="file" accept="image/*" onChange={elegirLogo} hidden /></label>}
+                <p className="pp-ayuda">Mejor en PNG con fondo transparente y cuadrado.</p>
+              </div>
+            </div>
+            {colorLogo && (
+              <div className="ac2-sugerencia">
+                <span className="ac2-muestra-color" style={{ background: colorLogo }} aria-hidden="true" />
+                <p>¿Usar el color de tu logo en el menú?</p>
+                <button type="button" className="pp-btn" onClick={() => { setColor(colorLogo); setColorLogo(null); setParte('colores') }}>Usarlo</button>
+              </div>
+            )}
+          </PanelTarjeta>
+        )}
+
+        {actual.id === 'colores' && (
+          <PanelTarjeta icono="🎨" titulo="Colores del menú" sub="Elige tu color principal: la app arma los demás tonos y pone la letra que mejor se lee.">
+            {local.esDemo && <p className="pp-ayuda">🔒 En la demo no se cambia: lo ve el siguiente visitante. En tu local, aquí lo cambias tú.</p>}
+            <fieldset className="ac-bloqueo" disabled={local.esDemo}>
+              <div className="ac2-colores" role="radiogroup" aria-label="Color principal">
+                {COLORES_SUGERIDOS.map(c => (
+                  <button key={c} type="button" role="radio" aria-checked={color === c} aria-label={c} className={color === c ? 'on' : ''} style={{ background: c }} onClick={() => setColor(c)} />
+                ))}
+                <label className="ac2-color-libre" title="Otro color">
+                  <input type="color" value={color} onChange={e => setColor(e.target.value.toUpperCase())} aria-label="Elegir otro color" />
+                  <span>Otro</span>
+                </label>
+              </div>
+              {logoPreview && <button type="button" className="pp-btn ac2-del-logo" onClick={colorDelLogo}>🔰 Sacar el color de mi logo</button>}
+              {(() => {
+                const tm = temaDesdeColor(color, local.tema || {})
+                return (
+                  <div className="ac2-vista" style={{ background: tm.bg }} aria-label="Así se ve">
+                    <div className="ac2-vista-cab" style={{ background: tm.primary, color: tm.onPrimary }}>
+                      {logoPreview && <img src={logoPreview} alt="" />}<b>{nombre.trim() || 'Tu local'}</b>
+                    </div>
+                    <div className="ac2-vista-prod">
+                      <span>Producto de ejemplo<small style={{ color: tm.primaryStrong }}>$15.000</small></span>
+                      <i style={{ background: tm.primary, color: letraSobre(tm.primary) }}>Agregar</i>
+                    </div>
+                  </div>
+                )
+              })()}
+              {color !== colorInicial && <p className="pp-ayuda">Al pulsar <b>Guardar cambios</b>, tus clientes ven el menú con este color.</p>}
+            </fieldset>
           </PanelTarjeta>
         )}
 

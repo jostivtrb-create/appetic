@@ -210,7 +210,7 @@ service cloud.firestore {
                               .hasAny(['suscripcion', 'admins', 'esDemo', 'prioridad', 'etiquetas'])
                         && !(esLocalDemo(localId)
                              && (request.resource.data.diff(resource.data).affectedKeys()
-                                   .hasAny(['whatsapp', 'slug', 'horario', 'enBuscador'])
+                                   .hasAny(['whatsapp', 'slug', 'horario', 'enBuscador', 'nombre', 'logo', 'tema'])
                                  // ni borrar categorías (guía «Blindaje» D5)
                                  || request.resource.data.get('categorias', []).size() < resource.data.get('categorias', []).size())));
       // Los locales se crean desde la consola/seed; la única excepción es la demo, que el

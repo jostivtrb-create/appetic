@@ -38,6 +38,15 @@ export async function subirBanner(localId, file) {
   return await getDownloadURL(r)
 }
 
+// 🏷️ Logo del local (guía «Combos, orden y apariencia» D6). Nombre con fecha: el navegador y el
+// service worker no se quedan con el viejo en caché. WebP guarda la transparencia del PNG.
+export async function subirLogo(localId, file) {
+  const { blob, tipo, ext } = await comprimirImagen(file, { maxLado: 800, calidad: 0.9 })
+  const r = ref(storage, `locales/${localId}/logo-${Date.now().toString(36)}.${ext}`)
+  await uploadBytes(r, blob, { contentType: tipo })
+  return await getDownloadURL(r)
+}
+
 // 🧀 Sube la foto de una OPCIÓN (topping/salsa) de un grupo y devuelve su URL.
 // Misma carpeta del local (locales/{localId}/...), subcarpeta opciones/.
 export async function subirFotoOpcion(localId, grupoId, opcId, file) {
