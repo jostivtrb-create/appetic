@@ -101,15 +101,23 @@ function Hoja({ titulo, onCerrar, children }) {
 }
 
 // ─────────────────────────────── 📦 Insumos ───────────────────────────────
-function Insumos({ local, api, insumos, todos, faltan, proveedores, por, cargando, sinEnlazar = [], irAEnlazar }) {
+function Insumos({ local, api, insumos, todos, faltan, proveedores, por, cargando, sinEnlazar = [], irAEnlazar, recetas, productos }) {
   const [editando, setEditando] = useState(null) // insumo | 'nuevo'
   const [verInactivos, setVerInactivos] = useState(false)
   const [movs, setMovs] = useState(null)
   useEffect(() => api.escucharMovimientos(setMovs, () => setMovs([]), 30), [api])
   const lista = verInactivos ? todos : insumos
   const hoy = jornadaDe(Date.now(), local.horario)
+  // 💲 Sin costo = suman $0 a lo que cuesta cada producto (Camilo, 3-dic-2026).
+  const sinCosto = insumos.filter(i => !(Number(i.costoUnit) > 0))
   return (
     <div className="pv-panel">
+      {sinCosto.length > 0 && (
+        <div className="inv-aviso" role="status">
+          <b>💲 {sinCosto.length === 1 ? '1 insumo no tiene precio' : `${sinCosto.length} insumos no tienen precio`}: suman $0 al costo de tus productos</b>
+          <span>Toca uno para ponérselo: {sinCosto.map((i, k) => <Fragment key={i.id}>{k > 0 && ' · '}<button type="button" className="pv-link inv-sincosto" onClick={() => setEditando(i)}>{i.nombre}</button></Fragment>)}</span>
+        </div>
+      )}
       {faltan.length > 0 && (
         <div className="inv-aviso" role="status">
           <b>⚠️ {faltan.length === 1 ? 'Se está acabando 1 insumo' : `Se están acabando ${faltan.length} insumos`}</b>
@@ -168,17 +176,24 @@ function Insumos({ local, api, insumos, todos, faltan, proveedores, por, cargand
               )
             })}
       </div>
-      {editando && <InsumoHoja api={api} insumo={editando === 'nuevo' ? null : editando} proveedores={proveedores} por={por} onCerrar={() => setEditando(null)} />}
+      {editando && <InsumoHoja api={api} insumo={editando === 'nuevo' ? null : editando} proveedores={proveedores} por={por} recetas={recetas} productos={productos} onCerrar={() => setEditando(null)} />}
     </div>
   )
 }
 
-function InsumoHoja({ api, insumo, proveedores, por, onCerrar }) {
+// Precio por kg / L / und que se muestra y se escribe ↔ costoUnit (por g / ml / und) que se guarda.
+const precioGrande = (costoUnit, u) => Math.round((Number(costoUnit) || 0) * (grande(u) ? UNIDADES[u].factor : 1))
+const soloDigitos = s => Number(String(s || '').replace(/\D/g, '')) || 0
+
+function InsumoHoja({ api, insumo, proveedores, por, recetas = {}, productos = [], onCerrar }) {
   const nuevo = !insumo
+  // Los productos que gastan este insumo (para avisar al ocultarlo o borrarlo).
+  const loGastan = insumo ? productos.filter(p => (recetas[p.id]?.items || []).some(x => x.insumoId === insumo.id)) : []
+  const [borrar, setBorrar] = useState(false)
   const [f, setF] = useState(() => ({
     nombre: insumo?.nombre || '', unidad: insumo?.unidad || 'g',
     minimo: insumo ? String(enGrande(insumo.minimo, insumo.unidad) || '') : '',
-    stock: '', costo: '', proveedorId: insumo?.proveedorId || '', activo: insumo?.activo !== false,
+    stock: '', precio: insumo?.costoUnit ? String(precioGrande(insumo.costoUnit, insumo.unidad)) : '', proveedorId: insumo?.proveedorId || '', activo: insumo?.activo !== false,
     // 🧾 Cómo se compra (guía «Registrar gasto» S7): «Caja» = 24 und, «Bolsa» = 500 g…
     presentaciones: (insumo?.presentaciones || []).map(p => ({ ...p, cantidad: String(p.cantidad) })),
   }))
@@ -194,10 +209,21 @@ function InsumoHoja({ api, insumo, proveedores, por, onCerrar }) {
     setEstado('guardando')
     try {
       const stockBase = aBase(f.stock, u, grande(u))
-      const costoUnit = stockBase > 0 && Number(f.costo) > 0 ? Number(String(f.costo).replace(/\D/g, '')) / stockBase : 0
-      await conTope(api.guardarInsumo({ id: insumo?.id, nombre: f.nombre, unidad: u, minimo: aBase(f.minimo, u, grande(u)), proveedorId: f.proveedorId, activo: f.activo, presentaciones: f.presentaciones.map(p => ({ ...p, cantidad: Number(String(p.cantidad).replace(',', '.')) || 0 })), ...(nuevo ? { stock: stockBase, costoUnit } : {}) }), 12000)
+      // Antes se leía el texto ya con formato («$5.000») y el costo quedaba en $0 (agua panela de Camilo).
+      // Ahora se escribe el precio de 1 kg / 1 L / 1 und y se guarda por g / ml / und.
+      const costoUnit = soloDigitos(f.precio) / (grande(u) ? UNIDADES[u].factor : 1)
+      const cambioCosto = nuevo || soloDigitos(f.precio) !== precioGrande(insumo.costoUnit, u)
+      await conTope(api.guardarInsumo({ id: insumo?.id, nombre: f.nombre, unidad: u, minimo: aBase(f.minimo, u, grande(u)), proveedorId: f.proveedorId, activo: f.activo, presentaciones: f.presentaciones.map(p => ({ ...p, cantidad: Number(String(p.cantidad).replace(',', '.')) || 0 })), ...(cambioCosto ? { costoUnit } : {}), ...(nuevo ? { stock: stockBase } : {}) }), 12000)
+      // Oculto = ya no lo gasta ningún producto (si no, cada venta lo seguiría descontando).
+      if (!nuevo && !f.activo && loGastan.length) await conTope(api.quitarDeRecetas(insumo.id, recetas), 12000)
       onCerrar()
     } catch (err) { setError(motivoErrorInventario(err)); setEstado('') }
+  }
+  async function borrarYa() {
+    if (estado) return
+    setEstado('borrando')
+    try { await conTope(api.borrarInsumo(insumo.id, recetas), 12000); onCerrar() }
+    catch (err) { setError(motivoErrorInventario(err)); setEstado('') }
   }
   async function anotarMerma() {
     const c = aBase(merma.cantidad, u, grande(u))
@@ -209,7 +235,19 @@ function InsumoHoja({ api, insumo, proveedores, por, onCerrar }) {
 
   return (
     <Hoja titulo={nuevo ? 'Nuevo insumo' : insumo.nombre} onCerrar={onCerrar}>
-      {merma ? (
+      {borrar ? (
+        <div className="inv-form">
+          <p className="pv-nota">Se borra <b>para siempre</b>. Lo que ya pasó (compras, conteos, mermas) sigue en el historial con su nombre.</p>
+          {loGastan.length > 0
+            ? <p className="inv-aviso suave"><b>Lo gastan {loGastan.length === 1 ? 'este producto' : `estos ${loGastan.length} productos`}:</b> <span>{loGastan.map(p => p.nombre).join(' · ')}</span><span>Se quita de {loGastan.length === 1 ? 'él' : 'ellos'}; desde ahí dejan de descontarlo y de sumar su costo.</span></p>
+            : <p className="pv-nota">Ningún producto lo gasta.</p>}
+          {error && <p className="pv-error" role="alert">⚠️ {error}</p>}
+          <div className="pv-eliminar-acc">
+            <button type="button" className="pv-link" onClick={() => setBorrar(false)}>Volver</button>
+            <button type="button" className="pv-peligro" disabled={!!estado} onClick={borrarYa}>{estado === 'borrando' ? 'Borrando…' : 'Sí, borrar'}</button>
+          </div>
+        </div>
+      ) : merma ? (
         <div className="inv-form">
           <p className="pv-nota">Lo que se dañó, se botó o se usó sin venderse. Sale del inventario y queda anotado.</p>
           <label>¿Cuánto? ({eg})<input inputMode="decimal" autoFocus value={merma.cantidad} onChange={e => setMerma(m => ({ ...m, cantidad: e.target.value }))} placeholder="0" /></label>
@@ -230,12 +268,11 @@ function InsumoHoja({ api, insumo, proveedores, por, onCerrar }) {
               ))}
             </div>
           ) : <p className="pv-nota">Hay {cantidadTxt(insumo.stock, u)} · {insumo.costoUnit ? costoTxt(insumo.costoUnit, u) : 'sin costo todavía'}</p>}
-          {nuevo && (
-            <div className="inv-dos">
-              <label>¿Cuánto hay hoy? ({eg})<input inputMode="decimal" value={f.stock} onChange={e => cambiar({ stock: e.target.value })} placeholder="0" /></label>
-              <label>¿Cuánto costó eso?<input inputMode="numeric" value={f.costo ? cop(Number(String(f.costo).replace(/\D/g, ''))) : ''} onChange={e => cambiar({ costo: e.target.value })} placeholder="$0 (opcional)" /></label>
-            </div>
-          )}
+          <div className="inv-dos">
+            {nuevo && <label>¿Cuánto hay hoy? ({eg})<input inputMode="decimal" value={f.stock} onChange={e => cambiar({ stock: e.target.value })} placeholder="0" /></label>}
+            <label>¿Cuánto vale 1 {eg}?<input inputMode="numeric" value={f.precio ? cop(soloDigitos(f.precio)) : ''} onChange={e => cambiar({ precio: e.target.value })} placeholder="$0" /></label>
+          </div>
+          {!nuevo && <p className="pv-nota">Las compras que anotes lo siguen promediando solo.</p>}
           <label>Avisar cuando quede ({eg})<input inputMode="decimal" value={f.minimo} onChange={e => cambiar({ minimo: e.target.value })} placeholder="Ej.: 2" /></label>
           <div className="inv-pres">
             <small>¿Cómo se compra? <em>(opcional)</em></small>
@@ -261,9 +298,10 @@ function InsumoHoja({ api, insumo, proveedores, por, onCerrar }) {
           {!nuevo && (
             <label className="inv-check"><input type="checkbox" checked={!f.activo} onChange={e => cambiar({ activo: !e.target.checked })} /> Ya no lo usamos (se oculta de la lista)</label>
           )}
+          {!nuevo && !f.activo && loGastan.length > 0 && <p className="pv-nota">Al guardar se quita de: <b>{loGastan.map(p => p.nombre).join(', ')}</b>.</p>}
           {error && <p className="pv-error" role="alert">⚠️ {error}</p>}
           <div className="pv-eliminar-acc">
-            {!nuevo ? <button type="button" className="pv-link peligro" onClick={() => setMerma({ cantidad: '', motivo: '' })}>🗑️ Anotar merma</button> : <span />}
+            {!nuevo ? <span className="inv-acc-izq"><button type="button" className="pv-link peligro" onClick={() => setMerma({ cantidad: '', motivo: '' })}>🗑️ Anotar merma</button><button type="button" className="pv-link peligro" onClick={() => { setBorrar(true); setError('') }}>❌ Borrar insumo</button></span> : <span />}
             <button className="pv-cobrar inv-guardar" disabled={!f.nombre.trim() || !!estado}>{estado ? 'Guardando…' : 'Guardar'}</button>
           </div>
         </form>

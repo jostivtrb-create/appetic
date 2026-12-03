@@ -81,3 +81,6 @@
 .inv-pres-fila { display: grid; grid-template-columns: minmax(0, 1.4fr) auto minmax(0, .8fr) auto auto; gap: 6px; align-items: center; }
 .inv-pres-fila input { min-width: 0; width: 100%; }
 .inv-pres-fila span { font-size: 13px; color: var(--text-soft); }
+/* 💲 Insumos sin precio (Camilo, 3-dic-2026) y acciones de la hoja: merma + borrar */
+.inv-sincosto { display: inline; padding: 0; font-size: 13px; color: inherit; text-decoration: underline; min-height: 0; }
+.inv-acc-izq { display: flex; flex-wrap: wrap; gap: 4px 14px; }

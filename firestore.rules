@@ -421,14 +421,15 @@ service cloud.firestore {
       // 📦 INVENTARIO (guía «Mejoras frente a Loggro» paso 4 · modelo en src/utils/inventario.js).
       // Insumos y recetas los lee la caja: al vender descuenta el stock (increment) y al anotar una
       // compra suma stock y recalcula el costo. El cajero SOLO toca esos campos; el resto, el dueño.
-      // Nada se borra (un insumo que ya no se usa se marca inactivo).
+      // El dueño puede ocultar un insumo (activo:false) o borrarlo; al borrarlo la app lo quita antes de
+      // las recetas (Camilo, 3-dic-2026). El historial guarda el nombre, así que sigue legible.
       match /insumos/{insumoId} {
         allow read: if puedeCaja(localId);
         allow create, update: if puedeAdministrar(localId)
                               || (esCajero(localId)
                                   && request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys()
                                        .hasOnly(['stock', 'costoUnit', 'actualizado']));
-        allow delete: if esSuperadmin() && esLocalDemo(localId);
+        allow delete: if puedeAdministrar(localId) || (esSuperadmin() && esLocalDemo(localId));
       }
       match /recetas/{productoId} {
         allow read: if puedeCaja(localId);
