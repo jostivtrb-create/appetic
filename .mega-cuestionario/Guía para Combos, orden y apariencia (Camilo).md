@@ -4,7 +4,7 @@
 
 - **Tarea:** 3 pedidos de Camilo (WhatsApp, 3-dic-2026): (1) combos con productos a precio más económico, (2) «no se puede editar el orden de los productos», (3) «en apariencia no se puede editar nada: logo, nombre, colores».
 - **Inicio:** 3 de diciembre de 2026
-- **Estado:** 🔵 Construido y probado en la demo (3-dic-2026) · falta: desplegar reglas y publicar
+- **Estado:** ✅ Terminada y publicada (3-dic-2026) · reglas desplegadas, `main` en Vercel OK
 - **Proyecto:** appetic · Catálogo (`AdminProductos.jsx`, `EditorProducto.jsx`, `useArrastre.js`) y Apariencia (`AdminConfig.jsx`)
 
 ---
@@ -70,7 +70,7 @@ _(ninguna)_
 - [x] 4 · **Combos**: «🍱 Nuevo combo» → editor con pestaña «🍱 Qué lleva» (partes con productos del catálogo); va a la categoría «Combos» (se crea sola). Opciones con id `p:<productoId>`; si una parte tiene un solo producto, ya viene elegida.
 - [x] 5 · Inventario: `consumoDe` suma las recetas de los productos elegidos en el combo; la Caja le pasa la selección. Los combos no salen en «Enlazar productos».
 - [x] 6 · Probado en la demo (celular y PC): ordenar, nombre/logo/color, crear combo y abrirlo en la Caja ($18.000, bebida fija preseleccionada).
-- [ ] 7 · Desplegar reglas y publicar (`main`).
+- [x] 7 · Desplegar reglas y publicar (`main`).
 
 ## 8. Bitácora
 
@@ -81,3 +81,4 @@ _(ninguna)_
   - Sobre la marcha: una parte del combo elige 1 producto; para «2 perros» se ponen dos partes (no se puede elegir el mismo producto dos veces en una parte).
   - Sobre la marcha: en el local demo la identidad queda bloqueada (🔒), igual que WhatsApp y horario.
   - Pendiente conocido: `local.icono` (si algún local lo tiene) no cambia con el logo nuevo.
+- **3-dic-2026** — Publicado: reglas por la API (service-account), `main` en `638a43d`, Vercel ✅. Mensaje para Camilo enviado al usuario.
