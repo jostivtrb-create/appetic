@@ -35,7 +35,9 @@ const grande = u => !!UNIDADES[u]?.grande
 const enGrande = (n, u) => (grande(u) ? (Number(n) || 0) / UNIDADES[u].factor : Number(n) || 0)
 const etiquetaGrande = u => UNIDADES[u]?.grande || 'und'
 
-export default function AdminInventario({ local, productos = [], demo, usuario }) {
+export default function AdminInventario({ local, productos: todosLosProductos = [], demo, usuario }) {
+  // 🍱 Los combos no se enlazan: descuentan lo de los productos que el cliente elige.
+  const productos = useMemo(() => todosLosProductos.filter(p => !p.combo), [todosLosProductos])
   const api = useMemo(() => inventarioDe(local.id, { demo }), [local.id, demo])
   const [vista, setVista] = useState('insumos')
   const [insumos, setInsumos] = useState(null)

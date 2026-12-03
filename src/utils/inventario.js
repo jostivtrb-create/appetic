@@ -59,12 +59,22 @@ export const costoPlato = (receta, insumosPorId) =>
   (receta?.items || []).reduce((t, r) => t + num(r.cantidad) * num(insumosPorId[r.insumoId]?.costoUnit), 0)
 
 // Lo que gasta una venta: suma por insumo de (cantidad vendida × receta). Sin receta, nada.
+// 🍱 Un combo descuenta además lo de cada producto elegido: sus opciones van con id `p:<productoId>`
+// en `seleccion.grupos` (guía «Combos, orden y apariencia» D3).
+export const productosElegidos = seleccion => Object.values(seleccion?.grupos || {}).flat()
+  .filter(id => typeof id === 'string' && id.startsWith('p:')).map(id => id.slice(2))
+
 export function consumoDe(items, recetasPorProducto) {
   const t = {}
+  const sumar = (productoId, veces) => {
+    const r = recetasPorProducto[productoId]
+    if (!r) return
+    for (const x of r.items || []) if (x.insumoId && num(x.cantidad) > 0) t[x.insumoId] = (t[x.insumoId] || 0) + num(x.cantidad) * veces
+  }
   for (const it of items || []) {
-    const r = recetasPorProducto[it.productoId]
-    if (!r) continue
-    for (const x of r.items || []) if (x.insumoId && num(x.cantidad) > 0) t[x.insumoId] = (t[x.insumoId] || 0) + num(x.cantidad) * num(it.cantidad || 1)
+    const veces = num(it.cantidad || 1)
+    sumar(it.productoId, veces)
+    for (const pid of productosElegidos(it.seleccion)) sumar(pid, veces)
   }
   return Object.entries(t).map(([insumoId, cantidad]) => ({ insumoId, cantidad: Math.round(cantidad * 1000) / 1000 }))
 }

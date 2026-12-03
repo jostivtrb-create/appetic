@@ -337,9 +337,11 @@
 .ck-op-lista button.peligro { color: var(--danger); }
 
 /* ↕️ Ordenar el menú (guía «Combos, orden y apariencia» D4-D5): todo con ▲▼, nada de arrastrar */
-.ck-ordenar { grid-column: 1 / -1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 18px; border-radius: 14px; border: 1.5px solid var(--brand-orange); background: var(--surface); color: var(--brand-orange); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
+.ck-barra-extra { grid-column: 1 / -1; display: flex; gap: 10px; }
+.ck-barra-extra > * { flex: 1; }
+.ck-ordenar { white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 18px; border-radius: 14px; border: 1.5px solid var(--brand-orange); background: var(--surface); color: var(--brand-orange); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
 .ck-ordenar:active { background: var(--brand-orange-tint); }
-@media (min-width: 1024px) { .ck-barra { grid-template-columns: auto minmax(0, 1fr) auto auto auto; } .ck-ordenar { grid-column: auto; min-height: 54px; border-radius: 16px; } }
+@media (min-width: 1024px) { .ck-barra-extra { justify-content: flex-end; } .ck-barra-extra > * { flex: none; } }
 .om-lista, .om-prods { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .om-cat { border: 1px solid var(--border); border-radius: 16px; background: var(--surface); overflow: hidden; }
 .om-cat.on { border-color: var(--brand-orange); }

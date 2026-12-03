@@ -10,7 +10,12 @@ import './ProductModal.css'
 // `textoBoton` cambia «Agregar» y `sinCantidad` oculta el selector de cantidad (al corregir no se toca).
 export default function ProductModal({ producto, onCerrar, onAgregar, compacto = false, textoNotas, inicial, textoBoton, sinCantidad = false }) {
   const [varianteId, setVarianteId] = useState(inicial?.seleccion?.varianteId ?? (producto.variantes?.length ? producto.variantes[0].id : null))
-  const [grupos, setGrupos] = useState(() => ({ ...(inicial?.seleccion?.grupos || {}) })) // { grupoId: [opcionId, ...] }
+  // 🍱 En un combo, la parte que tiene un solo producto va fija: ya viene elegida.
+  const [grupos, setGrupos] = useState(() => {
+    const ini = { ...(inicial?.seleccion?.grupos || {}) }
+    if (producto.combo) for (const g of producto.gruposOpciones || []) if (!ini[g.id] && g.opciones?.length === 1) ini[g.id] = [g.opciones[0].id]
+    return ini
+  }) // { grupoId: [opcionId, ...] }
   const [cantidad, setCantidad] = useState(1)
   const [notas, setNotas] = useState(inicial?.notas || '')
   const [intentado, setIntentado] = useState(false)

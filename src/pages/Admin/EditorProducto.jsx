@@ -21,6 +21,24 @@ const PESTANAS = [
   { id: 'sale', nombre: 'Dónde sale', ico: '👁️' },
 ]
 
+// 🍱 Combo (guía «Combos, orden y apariencia»): un producto más cuyos grupos son las PARTES del
+// combo («Elige tu perro», «Elige tu bebida»), cada una con productos del catálogo. Precio fijo,
+// elija lo que elija; cada producto va tal cual (D10-D11). La opción lleva id `p:<productoId>`:
+// así la venta sabe qué producto se eligió y descuenta sus insumos.
+const PESTANAS_COMBO = [
+  { id: 'general', nombre: 'General', ico: '📝' },
+  { id: 'precios', nombre: 'Precio', ico: '💲' },
+  { id: 'lleva', nombre: 'Qué lleva', ico: '🍱' },
+  { id: 'sale', nombre: 'Dónde sale', ico: '👁️' },
+]
+const parteNueva = (gs, nombre) => {
+  const usados = new Set((gs || []).map(g => g.id))
+  let n = (gs?.length || 0) + 1
+  while (usados.has(`g-${n}`)) n++
+  return { id: `g-${n}`, nombre, emoji: '👉', tipo: 'unica', min: 1, max: 1, subtitulo: 'Elige 1', opciones: [] }
+}
+const opcionDeProducto = p => ({ id: `p:${p.id}`, refProducto: p.id, nombre: p.nombre, precioExtra: 0, foto: p.foto || '', emoji: '' })
+
 const copiaGrupos = gs => (gs ? gs.map(g => ({ ...g, opciones: (g.opciones || []).map(o => ({ ...o })) })) : [])
 
 export default function EditorProducto({
@@ -28,17 +46,24 @@ export default function EditorProducto({
   onFotoOpcion, onGuardarAdicion,
 }) {
   const [pestana, setPestana] = useState('general')
+  const esCombo = !!producto.combo
+  const pestanas = esCombo ? PESTANAS_COMBO : PESTANAS
+  const [eligiendoParte, setEligiendoParte] = useState(null) // índice de la parte del combo abierta
+  const [buscarProd, setBuscarProd] = useState('')
   const [nombre, setNombre] = useState(producto.nombre || '')
   const [descripcion, setDescripcion] = useState(producto.descripcion || '')
   const [categoria, setCategoria] = useState(producto.categoria || categorias[0]?.id || '')
   const [destacado, setDestacado] = useState(!!producto.destacado)
   const [enTV, setEnTV] = useState(!producto.ocultoTV)
   const [disponible, setDisponible] = useState(producto.disponible !== false)
-  const [nuevaCat, setNuevaCat] = useState('')
+  const [nuevaCat, setNuevaCat] = useState(producto.nuevaCatNombre || '')
   const creandoCat = categoria === '__nueva__'
   const [precio, setPrecio] = useState(producto.precio ?? '')
   const [variantes, setVariantes] = useState(producto.variantes?.length ? producto.variantes.map(v => ({ ...v })) : null)
-  const [grupos, setGrupos] = useState(() => copiaGrupos(producto.gruposOpciones))
+  const [grupos, setGrupos] = useState(() => {
+    const gs = copiaGrupos(producto.gruposOpciones)
+    return esCombo && !gs.length ? [parteNueva([], 'Elige tu plato'), parteNueva([{ id: 'g-1' }], 'Elige tu bebida')] : gs
+  })
   const [fotoFile, setFotoFile] = useState(null)
   const [fotoPreview, setFotoPreview] = useState(producto.foto || '')
   // 📋 Infografía de la receta (guía «Cafetería en Appetic» F2): undefined = sin cambios, null = quitar, File = nueva
@@ -150,6 +175,7 @@ export default function EditorProducto({
   function datos() {
     const data = {
       nombre: nombre.trim(), descripcion: descripcion.trim(), categoria, destacado, ocultoTV: !enTV, disponible,
+      ...(esCombo ? { combo: true } : {}),
     }
     if (tieneVariantes) {
       const limpias = variantes.filter(v => v.nombre.trim()).map(v => ({ ...v, nombre: v.nombre.trim(), precio: Number(v.precio) || 0 }))
@@ -170,7 +196,7 @@ export default function EditorProducto({
   }
   async function conCategoria(data) {
     if (!creandoCat) return data
-    const id = await onAddCategoria(nuevaCat, '')
+    const id = await onAddCategoria(nuevaCat, esCombo ? '🍱' : '')
     if (!id) throw new Error('Escribe el nombre de la nueva categoría')
     setCategoria(id)
     return { ...data, categoria: id }
@@ -178,6 +204,7 @@ export default function EditorProducto({
   async function guardar() {
     if (guardandoRef.current || !nombre.trim()) return
     if (creandoCat && !nuevaCat.trim()) { setPestana('general'); return }
+    if (esCombo && !partesListas) { setPestana('lleva'); return }
     guardandoRef.current = true
     setGuardando(true)
     try {
@@ -205,6 +232,17 @@ export default function EditorProducto({
   }
 
   const cuentaAdiciones = grupos.reduce((s, g) => s + g.opciones.length, 0)
+  // 🍱 Partes del combo
+  const elegibles = (productos || []).filter(p => !p.combo && p.id !== producto.id)
+  const nombreCatDe = id => categorias.find(c => c.id === id)?.nombre || 'Sin categoría'
+  function alternarProducto(gi, p) {
+    setGrupos(gs => gs.map((g, j) => {
+      if (j !== gi) return g
+      const id = `p:${p.id}`
+      return { ...g, opciones: g.opciones.some(o => o.id === id) ? g.opciones.filter(o => o.id !== id) : [...g.opciones, opcionDeProducto(p)] }
+    }))
+  }
+  const partesListas = grupos.filter(g => g.opciones.length).length
   const faltaNombre = !nombre.trim()
 
   return createPortal(
@@ -213,17 +251,18 @@ export default function EditorProducto({
         <header className="ed-cab">
           <div className="ed-cab-foto" aria-hidden="true">{fotoPreview ? <img src={fotoPreview} alt="" /> : <span>🍽️</span>}</div>
           <div className="ed-cab-txt">
-            <small>{producto.nuevo ? 'Nuevo producto' : 'Editar producto'}</small>
+            <small>{esCombo ? (producto.nuevo ? 'Nuevo combo' : 'Editar combo') : producto.nuevo ? 'Nuevo producto' : 'Editar producto'}</small>
             <h2>{nombre.trim() || 'Sin nombre'}</h2>
           </div>
           <button type="button" className="ed-x" onClick={intentarCerrar} aria-label="Cerrar" disabled={guardando}>✕</button>
         </header>
 
         <nav className="ed-tabs" role="tablist" aria-label="Partes del producto">
-          {PESTANAS.map(t => (
+          {pestanas.map(t => (
             <button type="button" key={t.id} role="tab" aria-selected={pestana === t.id} className={pestana === t.id ? 'on' : ''} onClick={() => setPestana(t.id)}>
               <span aria-hidden="true">{t.ico}</span>{t.nombre}
               {t.id === 'adiciones' && cuentaAdiciones > 0 && <i className="ed-tab-n">{cuentaAdiciones}</i>}
+              {t.id === 'lleva' && <i className="ed-tab-n">{partesListas}</i>}
             </button>
           ))}
         </nav>
@@ -405,6 +444,50 @@ export default function EditorProducto({
           </>}
 
           {/* ─────────── Dónde sale ─────────── */}
+          {pestana === 'lleva' && esCombo && <>
+            <p className="ed-ayuda-combo">Arma tu combo por <b>partes</b>. En cada parte el cliente elige <b>uno</b> de los productos que marques (si marcas uno solo, va fijo). El precio es el mismo elija lo que elija.</p>
+            {grupos.map((g, gi) => {
+              const abierta = eligiendoParte === gi
+              const q = buscarProd.trim().toLowerCase()
+              const lista = elegibles.filter(p => !q || p.nombre.toLowerCase().includes(q))
+              return (
+                <section key={g.id} className="ed-sec ed-parte">
+                  <div className="ed-parte-cab">
+                    <span className="ed-parte-n">{gi + 1}</span>
+                    <input value={g.nombre} onChange={e => setGrupo(gi, { nombre: e.target.value })} maxLength={40} aria-label="Nombre de la parte" placeholder="Ej: Elige tu perro" />
+                    <button type="button" className="ed-x-mini" onClick={() => quitarGrupo(gi)} aria-label="Quitar esta parte">🗑</button>
+                  </div>
+                  {g.opciones.length > 0
+                    ? <div className="ed-parte-chips">{g.opciones.map(o => (
+                        <span key={o.id} className="ed-chip">{o.nombre}<button type="button" onClick={() => setGrupos(gs => gs.map((x, j) => (j !== gi ? x : { ...x, opciones: x.opciones.filter(y => y.id !== o.id) })))} aria-label={`Quitar ${o.nombre}`}>✕</button></span>
+                      ))}</div>
+                    : <small className="ed-parte-falta">Todavía no tiene productos.</small>}
+                  {g.opciones.length === 1 && <small className="ed-parte-nota">Va fijo: el cliente no tiene que elegir.</small>}
+                  <button type="button" className="ed-btn" onClick={() => { setEligiendoParte(abierta ? null : gi); setBuscarProd('') }}>{abierta ? 'Listo' : '＋ Elegir productos'}</button>
+                  {abierta && (
+                    <div className="ed-parte-elegir">
+                      <input type="search" value={buscarProd} onChange={e => setBuscarProd(e.target.value)} placeholder="Buscar producto…" aria-label="Buscar producto" />
+                      <div className="ed-parte-lista">
+                        {lista.map(p => {
+                          const on = g.opciones.some(o => o.id === `p:${p.id}`)
+                          return (
+                            <button key={p.id} type="button" role="checkbox" aria-checked={on} className={on ? 'on' : ''} onClick={() => alternarProducto(gi, p)}>
+                              <span className="ed-check" aria-hidden="true">{on ? '✓' : ''}</span>
+                              <span className="ed-parte-pn">{p.nombre}<small>{nombreCatDe(p.categoria)}</small></span>
+                            </button>
+                          )
+                        })}
+                        {!lista.length && <small>No hay productos con ese nombre.</small>}
+                      </div>
+                    </div>
+                  )}
+                </section>
+              )
+            })}
+            <button type="button" className="ed-btn ed-parte-mas" onClick={() => setGrupos(gs => [...gs, parteNueva(gs, 'Elige tu …')])}>＋ Agregar otra parte</button>
+            {!partesListas && <p className="ed-parte-falta">⚠️ El combo necesita al menos una parte con productos.</p>}
+          </>}
+
           {pestana === 'sale' && <>
             <section className="ed-sec">
               <label className="ed-switch">

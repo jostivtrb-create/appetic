@@ -337,7 +337,11 @@ export default function CajaVender({ local, productos, api, cuentasApi, demo, us
       origen: destino?.tipo === 'mesa' ? 'mesa' : cobro.comandas.length ? 'comanda' : 'caja',
       comandas, items, destino, mesa: destino?.mesa || null,
       ...datos,
-      ...(conInventario ? { inventario: consumoDe(items, recetas) } : {}),
+      // 🍱 Con la selección, un combo descuenta lo de cada producto elegido (no se guarda en la venta).
+      ...(conInventario ? { inventario: consumoDe([
+        ...comandas.filter(c => c.items).flatMap(c => itemsVivos(c).map(it => ({ productoId: it.productoId, cantidad: it.cantidad, seleccion: it.seleccion }))),
+        ...itemsDeComanda(lista).map(it => ({ productoId: it.productoId, cantidad: it.cantidad, seleccion: it.seleccion })),
+      ], recetas) } : {}),
     }, por, local)
     if (lista.length) sumarFrec(lista)
     // 🖨️ Ticket al cobrar, si este aparato tiene impresora directa y lo pidió (guía «Mejoras

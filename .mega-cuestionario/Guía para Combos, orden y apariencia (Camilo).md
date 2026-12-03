@@ -4,7 +4,7 @@
 
 - **Tarea:** 3 pedidos de Camilo (WhatsApp, 3-dic-2026): (1) combos con productos a precio más económico, (2) «no se puede editar el orden de los productos», (3) «en apariencia no se puede editar nada: logo, nombre, colores».
 - **Inicio:** 3 de diciembre de 2026
-- **Estado:** 🟡 Ronda 2 entregada (solo combos), esperando
+- **Estado:** 🔵 Construido y probado en la demo (3-dic-2026) · falta: desplegar reglas y publicar
 - **Proyecto:** appetic · Catálogo (`AdminProductos.jsx`, `EditorProducto.jsx`, `useArrastre.js`) y Apariencia (`AdminConfig.jsx`)
 
 ---
@@ -29,6 +29,14 @@ _(tras la ronda 1)_ — Regla del usuario: la app debe ser muy fácil, no un lab
 | D8 | (S2) La app ajusta sola la letra si el color no se lee | Evita botones ilegibles |
 | D9 | (S3) Cambiar el nombre **no** cambia el link | No romper QR impresos |
 
+### De la ronda 2
+
+| # | Decisión | Por qué |
+|---|----------|---------|
+| D10 | Combo a **precio fijo**, elija lo que elija | Simple; el dueño mete en el combo lo que le sirva a ese precio |
+| D11 | Cada producto del combo va **tal cual**; el comentario sirve para «sin cebolla» | Un paso para el cliente y la cocina |
+| D12 | **No** se muestra «Ahorras $X» | Decisión del usuario |
+
 ## 3. Suposiciones del agente
 
 - **S1** — Combos **no existen** en el panel. Hay «armables» en algunos menús de dev (`armableSeleccion.js`) pero no se crean desde el panel. · *(grep `combo`/`armable` en `src/pages/Admin`)*
@@ -47,19 +55,29 @@ _(nada todavía)_
 ## 5. Estado de las rondas
 
 - **Ronda 1 — Visión general** ✅ respondida · `Cuestionario-1-Combos-Orden-Apariencia.html`
-- **Ronda 2 — Combos por dentro** 🟡 entregada · `Cuestionario-2-Combos.html`
+- **Ronda 2 — Combos por dentro** ✅ respondida · `Cuestionario-2-Combos.html`
+- **Ronda 3** ❌ no se hace: no queda nada que adivinar.
 
 ## 6. Incógnitas abiertas
 
-1. Precio si elige algo más caro *(ronda 2)*
-2. Personalizar productos dentro del combo *(ronda 2)*
-3. Mostrar «Ahorras $X» *(ronda 2)*
+_(ninguna)_
 
 ## 7. Plan de implementación
 
-_(al cerrar las rondas)_
+- [x] 1 · **Ordenar**: botón «↕️ Ordenar» en la barra del Catálogo → hoja `OrdenarMenu.jsx` con ▲▼ para categorías y, al abrir una, para sus productos (guarda en cada toque). El filtro que se llamaba «Ordenar:» ahora dice «Ver:» (solo cambia la vista).
+- [x] 2 · **Apariencia**: nuevas partes «🏷️ Nombre y frase», «🔰 Logo» (se guarda al subir, `subirLogo`) y «🎨 Colores del menú» (10 colores + «Otro» + «Sacar el color de mi logo», vista previa). `utils/colores.js` arma el `tema` desde un color y pone la letra que se lee (contraste WCAG).
+- [x] 3 · Reglas: en el local DEMO no se cambian `nombre`, `logo` ni `tema` (como ya pasaba con WhatsApp).
+- [x] 4 · **Combos**: «🍱 Nuevo combo» → editor con pestaña «🍱 Qué lleva» (partes con productos del catálogo); va a la categoría «Combos» (se crea sola). Opciones con id `p:<productoId>`; si una parte tiene un solo producto, ya viene elegida.
+- [x] 5 · Inventario: `consumoDe` suma las recetas de los productos elegidos en el combo; la Caja le pasa la selección. Los combos no salen en «Enlazar productos».
+- [x] 6 · Probado en la demo (celular y PC): ordenar, nombre/logo/color, crear combo y abrirlo en la Caja ($18.000, bebida fija preseleccionada).
+- [ ] 7 · Desplegar reglas y publicar (`main`).
 
 ## 8. Bitácora
 
 - **3-dic-2026** — Revisado el código de los 3 pedidos (S1-S4). Ronda 1 entregada.
 - **3-dic-2026** — Ronda 1 respondida (todo lo recomendado + las 3 ideas). Orden y apariencia cerrados. Ronda 2 solo para combos (3 preguntas).
+- **3-dic-2026** — Ronda 2 respondida. Construido todo (pasos 1-6).
+  - Sobre la marcha: el filtro «Ordenar:» confundía (solo cambia la vista, no el menú): ahora dice «Ver:». Probablemente por eso Camilo creyó que no se podía ordenar.
+  - Sobre la marcha: una parte del combo elige 1 producto; para «2 perros» se ponen dos partes (no se puede elegir el mismo producto dos veces en una parte).
+  - Sobre la marcha: en el local demo la identidad queda bloqueada (🔒), igual que WhatsApp y horario.
+  - Pendiente conocido: `local.icono` (si algún local lo tiene) no cambia con el logo nuevo.

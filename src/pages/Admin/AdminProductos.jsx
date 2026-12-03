@@ -146,6 +146,11 @@ export default function AdminProductos({
     { t: cat.pausada ? '▶️ Reanudar' : '⏸️ Pausar', f: () => onEditCategoria?.(cat.id, { pausada: !cat.pausada }) },
     { t: '🗑 Eliminar', f: () => setBorrarCat(cat), peligro: true },
   ]
+  // 🍱 Combo nuevo: va a la categoría «Combos» (si no existe, se crea al guardar).
+  const nuevoCombo = () => {
+    const cat = categorias.find(c => /combo/i.test(c.nombre))
+    setEditando({ nuevo: true, combo: true, categoria: cat ? cat.id : '__nueva__', nuevaCatNombre: cat ? '' : 'Combos' })
+  }
   const nuevo = categoria => setEditando({ nuevo: true, categoria: categoria && categoria !== '__sin__' ? categoria : categorias[0]?.id })
 
   const movil = !entrar.esPC
@@ -204,9 +209,12 @@ export default function AdminProductos({
         </label>
         {/* ↕️ Antes se llamaba «Ordenar» el filtro de arriba (que solo cambia cómo se VE la lista) y el
             orden de verdad era una manija escondida: Camilo creyó que no se podía (3-dic-2026). */}
-        {(onReorderCategorias || onReorderProductos) && (categorias.length > 1 || productos.length > 1) && (
-          <button type="button" className="ck-ordenar" onClick={() => setOrdenando(true)}>↕️ Ordenar el menú</button>
-        )}
+        <div className="ck-barra-extra">
+          <button type="button" className="ck-ordenar ck-combo" onClick={nuevoCombo}>🍱 Nuevo combo</button>
+          {(onReorderCategorias || onReorderProductos) && (categorias.length > 1 || productos.length > 1) && (
+            <button type="button" className="ck-ordenar" onClick={() => setOrdenando(true)}>↕️ Ordenar</button>
+          )}
+        </div>
       </div>
 
       {productos.length === 0 && !categorias.length
