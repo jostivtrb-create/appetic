@@ -41,7 +41,6 @@ const VISTAS = [
   { id: 'gastos', ico: '💸', label: 'Gastos' },
   { id: 'inventario', ico: '📦', label: 'Inventario' },
 ]
-const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
 
 // Rótulo corto y parejo para cada cuenta del resumen: los nombres largos ("Nequi / Daviplata")
 // desbordaban la tarjeta. El nombre completo queda en el title.
@@ -103,15 +102,7 @@ export default function AdminCaja({ local, productos, demo, usuario, esAdmin }) 
   return (
     <div className={`pv${oscura ? ' pv-oscura' : ''}`} style={coloresComanda(local).vars}>
       <header className="pv-top">
-        <div className="pv-marca">
-          <span className="pv-marca-logo" aria-hidden="true">
-            {local.icono || local.logo ? <img src={local.icono || local.logo} alt="" /> : '🍽️'}
-          </span>
-          <div>
-            <b>{local.nombre}</b>
-            <small>Caja · {DIAS[new Date().getDay()]}</small>
-          </div>
-        </div>
+        {/* El nombre del local y «Caja» ya están en la cabecera del panel: aquí solo la plata (Modo_Perfecto). */}
         <div className="pv-caja">
           {verSaldos && cuentasTop.map(c => (
             <div key={c.id} className="pv-kpi" title={c.nombre}><small>{etiquetaCuenta(c)}</small><b>{cop(saldos[c.id] || 0)}</b></div>

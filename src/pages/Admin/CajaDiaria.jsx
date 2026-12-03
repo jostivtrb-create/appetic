@@ -17,7 +17,7 @@ export function CajaCerradaAviso({ local, onAbrir }) {
     <div className="dc-cerrada">
       <span aria-hidden="true">🔐</span>
       <b>La caja está cerrada</b>
-      <p>Para cobrar, primero ábrela contando el efectivo con que empiezas (la base es {cop(baseDe(local))}). Los pedidos sí siguen entrando.</p>
+      <p>Ábrela contando el efectivo con que empiezas (base {cop(baseDe(local))}). Los pedidos sí siguen entrando.</p>
       <button type="button" className="pv-cobrar" onClick={onAbrir}>Abrir caja</button>
     </div>
   )

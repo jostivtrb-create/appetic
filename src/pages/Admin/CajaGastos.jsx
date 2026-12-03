@@ -77,14 +77,13 @@ export default function CajaGastos({ local, productos = [], cuentasApi, usuario,
 
   return (
     <div className="pv-panel">
-      <h2 className="pv-panel-titulo">💸 Gastos y compras</h2>
       {ok && !clase && <p className="pv-ok" role="status">{ok}</p>}
       {!clase && (
         <div className="pv-card cg">
           <p className="cg-pregunta">¿Qué vas a registrar?</p>
           <div className="cg-opciones">
-            <button type="button" onClick={() => { setClase('insumos'); setOk('') }}><span aria-hidden="true">🧺</span><b>Insumos</b><small>Lo que se usa para vender: café, leche, gaseosas… Suma al inventario.</small></button>
-            <button type="button" onClick={() => { setClase('material'); setOk('') }}><span aria-hidden="true">🪑</span><b>Material para el local</b><small>Sillas, cafetera, escoba, arreglos… Solo concepto y valor.</small></button>
+            <button type="button" onClick={() => { setClase('insumos'); setOk('') }}><span aria-hidden="true">🧺</span><b>Insumos</b><small>Café, leche, gaseosas… Suma al inventario.</small></button>
+            <button type="button" onClick={() => { setClase('material'); setOk('') }}><span aria-hidden="true">🪑</span><b>Material</b><small>Sillas, escoba, arreglos del local…</small></button>
           </div>
         </div>
       )}

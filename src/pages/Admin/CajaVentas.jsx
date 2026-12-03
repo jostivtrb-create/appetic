@@ -46,11 +46,13 @@ export default function CajaVentas({ local, cuentasApi, usuario, esAdmin, impres
   return (
     <div className="pv-panel">
       <div className="pv-panel-cab">
-        <h2 className="pv-panel-titulo">🧾 Ventas</h2>
-        <div className="cb-mini" role="radiogroup" aria-label="Filtro">
-          <button role="radio" aria-checked={!eliminadas} className={!eliminadas ? 'on' : ''} onClick={() => setEliminadas(false)}>Válidas</button>
-          <button role="radio" aria-checked={eliminadas} className={eliminadas ? 'on' : ''} onClick={() => setEliminadas(true)}>🗑 Eliminadas</button>
-        </div>
+        {/* Filtro en desplegable; el título ya lo dice la pestaña (Modo_Perfecto §4). */}
+        <label className="pv-filtro"><span>Mostrar</span>
+          <select value={eliminadas ? 'eliminadas' : 'validas'} onChange={e => setEliminadas(e.target.value === 'eliminadas')}>
+            <option value="validas">Válidas</option>
+            <option value="eliminadas">Eliminadas</option>
+          </select>
+        </label>
       </div>
       {error && <p className="pv-error" role="alert">{error}</p>}
 

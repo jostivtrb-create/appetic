@@ -74,7 +74,7 @@ export default function ContarCaja({ local, cuentasApi, usuario, esAdmin, onCerr
                       <input inputMode="numeric" aria-label={`Cuántos de ${cop(d.valor)}`} value={n || ''} placeholder="0" onChange={e => poner(d.valor, numero(e.target.value))} onFocus={e => e.target.select()} />
                       <button type="button" aria-label={`Uno más de ${cop(d.valor)}`} onClick={() => poner(d.valor, n + 1)}>+</button>
                     </div>
-                    <span className="ca-sub">{n ? cop(n * d.valor) : ''}</span>
+                    <span className={`ca-sub${n ? '' : ' cero'}`}>{n ? cop(n * d.valor) : '—'}</span>
                   </div>
                 )
               })}

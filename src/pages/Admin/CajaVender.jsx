@@ -636,30 +636,31 @@ export default function CajaVender({ local, productos, api, cuentasApi, demo, us
         </p>
       )}
 
-      <nav className="pv-cuentas" aria-label="Cuentas abiertas">
-        <button type="button" className={`pv-cuenta${sel === 'rapida' ? ' on' : ''}`} onClick={() => setSel('rapida')}>
-          <b>{esMesero ? '⚡ Nuevo' : '⚡ Rápida'}</b>
-          <small>{(guardado.carts.rapida || []).length ? cop((guardado.carts.rapida || []).reduce((s, it) => s + precioItem(it), 0)) : 'sin mesa'}</small>
-        </button>
-        {grupos.map(g => (
-          <button type="button" key={g.key} style={{ '--mesa': g.color }}
-            className={`pv-cuenta mesa${sel === g.key ? ' on' : ''}${g.listo && g.comandas.length ? ' lista' : ''}${g.vieja ? ' vieja' : ''}${recien === g.key ? ' recien' : ''}`}
-            onClick={() => { if (presionMesa.current.abrio) { presionMesa.current.abrio = false; return } setSel(g.key) }}
-            onPointerDown={() => empezarPresionMesa(g)} onPointerUp={soltarPresionMesa} onPointerLeave={soltarPresionMesa} onPointerCancel={soltarPresionMesa}
-            onContextMenu={e => { e.preventDefault(); soltarPresionMesa(); setEditando(g) }}
-            title={g.vieja ? 'Tiene comandas de días anteriores sin cobrar' : 'Mantén oprimida para cambiar el número o eliminarla'}>
-            <b><i className="pv-cuenta-punto" aria-hidden="true" />{etiquetaCorta(g.destino)}</b>
-            <small>{g.comandas.length ? `${cop(g.total)}${g.listo ? ' · lista' : ''}` : 'abierta'}{g.vieja ? ' · de otro día' : ''}</small>
-          </button>
-        ))}
-        <button type="button" className="pv-cuenta nueva" onClick={nuevaMesa}>
-          <b>{conMesas ? '＋ Mesa' : '＋ Cuenta'}</b>
-          <small>abrir cuenta</small>
-        </button>
-      </nav>
 
       <div className="pv-main">
         <section className="pv-menu">
+          {/* Las cuentas van dentro de la columna del menú: así el ticket del PC arranca a la misma altura (Modo_Perfecto). */}
+          <nav className="pv-cuentas" aria-label="Cuentas abiertas">
+            <button type="button" className={`pv-cuenta${sel === 'rapida' ? ' on' : ''}`} onClick={() => setSel('rapida')}>
+              <b>{esMesero ? '⚡ Nuevo' : '⚡ Rápida'}</b>
+              <small>{(guardado.carts.rapida || []).length ? cop((guardado.carts.rapida || []).reduce((s, it) => s + precioItem(it), 0)) : 'sin mesa'}</small>
+            </button>
+            {grupos.map(g => (
+              <button type="button" key={g.key} style={{ '--mesa': g.color }}
+                className={`pv-cuenta mesa${sel === g.key ? ' on' : ''}${g.listo && g.comandas.length ? ' lista' : ''}${g.vieja ? ' vieja' : ''}${recien === g.key ? ' recien' : ''}`}
+                onClick={() => { if (presionMesa.current.abrio) { presionMesa.current.abrio = false; return } setSel(g.key) }}
+                onPointerDown={() => empezarPresionMesa(g)} onPointerUp={soltarPresionMesa} onPointerLeave={soltarPresionMesa} onPointerCancel={soltarPresionMesa}
+                onContextMenu={e => { e.preventDefault(); soltarPresionMesa(); setEditando(g) }}
+                title={g.vieja ? 'Tiene comandas de días anteriores sin cobrar' : 'Mantén oprimida para cambiar el número o eliminarla'}>
+                <b><i className="pv-cuenta-punto" aria-hidden="true" />{etiquetaCorta(g.destino)}</b>
+                <small>{g.comandas.length ? `${cop(g.total)}${g.listo ? ' · lista' : ''}` : 'abierta'}{g.vieja ? ' · de otro día' : ''}</small>
+              </button>
+            ))}
+            <button type="button" className="pv-cuenta nueva" onClick={nuevaMesa}>
+              <b>{conMesas ? '＋ Mesa' : '＋ Cuenta'}</b>
+              <small>abrir cuenta</small>
+            </button>
+          </nav>
           {!esPC && lineas.length > 0 && (
             <div className="pv-pedido" aria-label="Lo que se va pidiendo">
               <ul>
@@ -680,20 +681,19 @@ export default function CajaVender({ local, productos, api, cuentasApi, demo, us
             </div>
           )}
 
-          <div className="pv-buscar">
-            <span aria-hidden="true">⌕</span>
-            <input ref={buscarRef} type="text" placeholder="Buscar producto…" value={q} onChange={e => setQ(e.target.value)} aria-label="Buscar producto" />
-            {q && <button type="button" aria-label="Limpiar" onClick={() => setQ('')}>✕</button>}
-          </div>
-
-          {!resultados && pestanas.length > 1 && (
-            <div className="pv-tabs" role="tablist" aria-label="Categorías">
-              {pestanas.map(t => (
-                <button type="button" role="tab" key={t.id} aria-selected={pestana?.id === t.id}
-                  className={pestana?.id === t.id ? 'on' : ''} onClick={() => setCat(t.id)}>{t.label}</button>
-              ))}
+          {/* Buscador y categoría en una fila; la categoría en desplegable, no en otra fila de pestañas (Modo_Perfecto §2 y §4). */}
+          <div className="pv-buscar-fila">
+            <div className="pv-buscar">
+              <span aria-hidden="true">⌕</span>
+              <input ref={buscarRef} type="text" placeholder="Buscar producto…" value={q} onChange={e => setQ(e.target.value)} aria-label="Buscar producto" />
+              {q && <button type="button" aria-label="Limpiar" onClick={() => setQ('')}>✕</button>}
             </div>
-          )}
+            {!resultados && pestanas.length > 1 && (
+              <select className="pv-cat" value={pestana?.id || ''} onChange={e => setCat(e.target.value)} aria-label="Categoría">
+                {pestanas.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
+              </select>
+            )}
+          </div>
 
           {disponibles.length === 0 ? <p className="pv-vacio">Todavía no hay productos en el catálogo. Agrégalos en Configuración → Catálogo.</p>
             : resultados && !resultados.length ? <p className="pv-vacio">Nada coincide con «{q}».</p>
