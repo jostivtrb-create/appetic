@@ -166,76 +166,45 @@
 /* ══════════════════ ZONA DE EDICIÓN — solo esto se cambia ══════════════════ */
 
 const META = {
-  id:      "camilo-catalogo-r1",
+  id:      "camilo-catalogo-r2",
   tarea:   "Combos, orden y apariencia (Camilo)",
-  ronda:   1,
-  nombre:  "VISIÓN GENERAL",
-  intro:   "Lo que encontré de los 3 pedidos de Camilo:<br>" +
-           "• <b>Combos:</b> no existen. Hoy solo se puede crear un producto llamado «Combo…», que no descuenta lo que lleva.<br>" +
-           "• <b>Orden de productos:</b> SÍ existe, pero está escondido: hay que entrar a una categoría y arrastrar un «⠿» chiquito y gris en la esquina de cada producto. Las <b>categorías</b> solo se pueden ordenar en PC.<br>" +
-           "• <b>Apariencia:</b> hoy solo deja cambiar la portada, la animación del logo y los colores de la Caja. <b>Logo, nombre y colores del menú no los puede tocar el dueño.</b><br><br>" +
+  ronda:   2,
+  nombre:  "COMBOS POR DENTRO",
+  intro:   "Ordenar y apariencia ya están cerrados: no les hago más preguntas.<br>" +
+           "Solo faltan 3 cosas de los <b>combos</b> que me harían adivinar.<br>" +
            "Al final pulsa <b>Copiar respuestas</b> y pégalas en el chat."
 };
 
-const CERRADO = [];
-
-const SUGERENCIAS = [
-  { t:"Las categorías tampoco se pueden ordenar en el celular",
-    d:"Hoy solo se puede en PC (pasando el mouse por encima). Si arreglo el orden de productos, lo lógico es arreglar las dos igual.",
-    r:["Sí, mismo arreglo para categorías","Solo productos"] },
-  { t:"Colores que no se leen",
-    d:"Si el dueño elige un color muy claro, los botones con letra blanca no se leen. La app puede ajustar sola el color de la letra.",
-    r:["Que la app ajuste sola la letra","Que avise y no deje guardar","Déjalo libre"] },
-  { t:"Cambiar el nombre NO cambia el link del local",
-    d:"El link (appetic…/nombre-del-local) y los QR impresos se quedan igual para no romperlos. Solo cambia el nombre que se ve.",
-    r:["Bien, que el link no cambie","Quiero poder cambiar también el link (rompe QR impresos)"] },
+const CERRADO = [
+  "Combo con elección («1 perro a elegir + 1 bebida a elegir» por $X), en su propia categoría «Combos»",
+  "El combo descuenta del inventario los insumos de cada producto que lleva",
+  "Ordenar productos y categorías con botón «↕️ Ordenar» y flechas ▲▼",
+  "El dueño cambia logo, nombre, descripción y colores; colores = UN color (o del logo) y la app arma el resto y ajusta la letra; el link no cambia",
 ];
 
+const SUGERENCIAS = [];
+
 const PREGUNTAS = [
-  { t:"¿Cómo es un combo?",
-    h:"Es lo que más cambia cuánto trabajo es. Camilo dijo «combos con productos y un precio más económico».",
+  { t:"Si en el combo el cliente elige un producto más caro, ¿qué pasa con el precio?",
+    h:"Ej.: combo $15.000 con perro sencillo; el cliente elige el perro especial, que vale $4.000 más suelto.",
     tipo:"unica",
     o:[
-      {v:"Con elección: «1 perro a elegir + 1 bebida a elegir» por $X (Recomendado)", d:"El cliente arma su combo dentro de lo permitido. Sirve también para combos fijos (si solo hay una opción)."},
-      {v:"Fijo: siempre los mismos productos por $X", d:"Más simple de armar y de pedir, pero cada variación es otro combo."}
+      {v:"Precio fijo, pero el dueño puede ponerle «+$X» a una opción (Recomendado)", d:"Por defecto todo vale lo mismo; si quiere, marca «Perro especial +$2.000» dentro del combo."},
+      {v:"Siempre precio fijo, elija lo que elija", d:"Más simple; el dueño solo mete en el combo lo que le sirva a ese precio."}
     ]},
-  { t:"¿Dónde ve el cliente los combos?",
-    tipo:"multiple",
-    o:[
-      {v:"En su propia categoría «Combos» del menú (Recomendado)", d:"Como cualquier categoría, con su foto y su precio."},
-      {v:"Dentro del producto: «Hazlo combo por +$X»", d:"Al abrir un perro, ofrece volverlo combo. Vende más, pero es otro flujo."}
-    ]},
-  { t:"Al vender un combo, ¿descuenta del inventario lo que lleva?",
-    h:"Ahora que el inventario está andando, un combo que no descuente deja el stock y los costos mal.",
+  { t:"Dentro del combo, ¿el cliente puede personalizar cada producto (tamaño, adiciones)?",
+    h:"Ej.: elegir el perro del combo y además agregarle queso extra o escoger tamaño.",
     tipo:"unica",
     o:[
-      {v:"Sí, descuenta los insumos de cada producto que lleva (Recomendado)", d:"El costo del combo sale solo de sus productos."},
-      {v:"No, el combo se enlaza a insumos aparte, como un producto más"}
+      {v:"No: el combo trae cada producto tal cual; el comentario sirve para «sin cebolla» (Recomendado)", d:"Un solo paso para el cliente y para la cocina. Si quiere adición, la pide aparte."},
+      {v:"Sí: cada producto del combo abre sus tamaños y adiciones", d:"Mucho más completo, pero el pedido se vuelve largo y es bastante más trabajo."}
     ]},
-  { t:"Ordenar productos en el celular: ¿cómo debería ser?",
-    h:"Hoy: entrar a la categoría y arrastrar un «⠿» gris de 30 px. Arrastrar con el dedo en una lista que también se desliza es torpe.",
+  { t:"¿Le mostramos al cliente cuánto se ahorra?",
+    h:"Camilo pidió «un precio más económico»: mostrarlo es lo que lo vende.",
     tipo:"unica",
     o:[
-      {v:"Botón visible «↕️ Ordenar» que pone flechas ▲▼ en cada producto (Recomendado)", d:"Se toca, no se arrastra. Imposible no encontrarlo."},
-      {v:"Dejar el arrastre, pero con la manija grande y un aviso «arrastra para ordenar»", d:"Menos cambio, sigue siendo arrastrar."},
-      {v:"Las dos: botón Ordenar con flechas y también arrastre"}
-    ]},
-  { t:"¿Qué de la apariencia puede cambiar el DUEÑO solo?",
-    h:"Hoy lo decides tú (cada local se diseña con /Agregar_Menu). Abrirlo te quita trabajo a ti, pero el dueño puede dañar la imagen.",
-    tipo:"multiple",
-    o:[
-      {v:"Logo"},
-      {v:"Nombre del local"},
-      {v:"Descripción / frase del local"},
-      {v:"Colores del menú"}
-    ]},
-  { t:"Si puede cambiar los colores, ¿cómo los elige?",
-    h:"Un menú usa 6 colores por dentro (principal, oscuro, suave, acento, fondo, letra). Pedirle los 6 es un laberinto.",
-    tipo:"unica",
-    o:[
-      {v:"Elige UN color principal (o lo saco del logo) y la app arma el resto (Recomendado)", d:"Un toque y siempre combina."},
-      {v:"Elige entre paletas ya armadas (6-8 opciones)", d:"Imposible que quede feo, menos libertad."},
-      {v:"Las dos: paletas listas + «personalizar» con un color"}
+      {v:"Sí: «Ahorras $X» frente a pedirlo suelto (Recomendado)", d:"Se calcula solo con el precio de los productos más baratos que se pueden elegir."},
+      {v:"No, solo el precio del combo"}
     ]},
 ];
 
