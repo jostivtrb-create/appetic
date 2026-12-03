@@ -18,10 +18,12 @@
 .inv-barra i { display: block; height: 100%; border-radius: 3px; background: #1B7A43; }
 .inv-barra.bajo i { background: #D97706; }
 .inv-barra.agotado i { background: #C0262D; }
-.inv-chip { font-size: 11.5px; font-weight: 800; padding: 4px 9px; border-radius: 999px; white-space: nowrap; background: var(--acc-soft); color: var(--acc); border: 1px solid var(--acc-line); }
-.inv-chip.ok { background: #1B7A4314; color: #1B7A43; border-color: #1B7A4340; }
-.inv-chip.bajo { background: #D9770614; color: #B45309; border-color: #D9770655; }
-.inv-chip.agotado { background: #C0262D12; color: #C0262D; border-color: #C0262D45; }
+/* Estado = texto + punto de color AL FINAL (Modo_Perfecto §5: nada de pastillas) */
+.inv-chip { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; font-size: 12.5px; font-weight: 700; white-space: nowrap; color: var(--text-soft); --punto: var(--acc); }
+.inv-chip::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--punto); flex: none; }
+.inv-chip.ok { --punto: #1B7A43; }
+.inv-chip.bajo { --punto: #D97706; }
+.inv-chip.agotado { --punto: #C0262D; color: #C0262D; }
 .inv-hoja h2 { margin-bottom: 8px; }
 .inv-form { display: grid; gap: 12px; }
 .inv-form label { display: grid; gap: 5px; font-size: 13.5px; font-weight: 800; }
@@ -54,7 +56,7 @@
 .inv-wa:disabled { opacity: .45; cursor: default; }
 @media (max-width: 480px) {
   .inv-fila { grid-template-columns: minmax(0, 1fr) auto; }
-  .inv-fila .inv-chip { grid-column: 1 / -1; justify-self: start; }
+  .inv-fila .inv-chip { grid-column: 1 / -1; justify-self: end; }
   .inv-fila.inv-contar { grid-template-columns: minmax(0, 1fr) auto; }
   .inv-fila.inv-contar .inv-dif { grid-column: 1 / -1; text-align: left; }
   .inv-dos, .inv-costo { grid-template-columns: 1fr; }

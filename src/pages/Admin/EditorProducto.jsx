@@ -458,9 +458,9 @@ export default function EditorProducto({
                     <button type="button" className="ed-x-mini" onClick={() => quitarGrupo(gi)} aria-label="Quitar esta parte">🗑</button>
                   </div>
                   {g.opciones.length > 0
-                    ? <div className="ed-parte-chips">{g.opciones.map(o => (
-                        <span key={o.id} className="ed-chip">{o.nombre}<button type="button" onClick={() => setGrupos(gs => gs.map((x, j) => (j !== gi ? x : { ...x, opciones: x.opciones.filter(y => y.id !== o.id) })))} aria-label={`Quitar ${o.nombre}`}>✕</button></span>
-                      ))}</div>
+                    ? <ul className="ed-parte-filas">{g.opciones.map(o => (
+                        <li key={o.id}><span>{o.nombre}</span><button type="button" className="ed-x-mini" onClick={() => setGrupos(gs => gs.map((x, j) => (j !== gi ? x : { ...x, opciones: x.opciones.filter(y => y.id !== o.id) })))} aria-label={`Quitar ${o.nombre}`} title="Quitar">✕</button></li>
+                      ))}</ul>
                     : <small className="ed-parte-falta">Todavía no tiene productos.</small>}
                   {g.opciones.length === 1 && <small className="ed-parte-nota">Va fijo: el cliente no tiene que elegir.</small>}
                   <button type="button" className="ed-btn" onClick={() => { setEligiendoParte(abierta ? null : gi); setBuscarProd('') }}>{abierta ? 'Listo' : '＋ Elegir productos'}</button>

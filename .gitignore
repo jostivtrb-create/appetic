@@ -50,3 +50,4 @@ scripts/_backup-*/
 
 # Informes de la migración de la cafetería (traen nombres y plata)
 scripts/migracion-cafeteria/
+capturas-modo-perfecto/

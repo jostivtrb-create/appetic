@@ -5,7 +5,7 @@
 .ap.ck { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: stretch; }
 .ck-tile { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: 12px; background: var(--brand-orange-tint); font-size: 20px; }
 .ck-num { display: inline-grid; place-items: center; min-width: 28px; height: 24px; padding: 0 9px; border-radius: 999px; background: var(--brand-orange); color: #fff; font-size: 12.5px; font-weight: 800; }
-.ck-num-gris { background: var(--surface-2); color: var(--text-soft); border: 1px solid var(--border); font-weight: 700; white-space: nowrap; }
+.ck-num-gris { background: none; color: var(--text-soft); font-weight: 700; white-space: nowrap; padding: 0; min-width: 0; }
 
 /* ── Encabezado ── */
 .ck-hero { position: relative; display: flex; align-items: center; gap: 18px; overflow: hidden; }
@@ -17,8 +17,10 @@
 .ck-hero-ico { width: 52px; height: 52px; flex: none; display: grid; place-items: center; border-radius: 16px; font-size: 28px; background: linear-gradient(135deg, #FFB067, var(--brand-orange)); box-shadow: 0 10px 22px rgba(237, 125, 43, .32); }
 .ck-hero-tit h2 { font-size: 26px; font-weight: 900; line-height: 1.1; }
 .ck-hero-tit p { font-size: 14.5px; color: var(--text-soft); margin-top: 3px; }
-.ck-resumen { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
-.ck-resumen li { font-size: 13px; color: var(--text-soft); padding: 5px 11px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); }
+/* Resumen como una línea gris, sin óvalos (Modo_Perfecto §1) */
+.ck-resumen { list-style: none; display: flex; flex-wrap: wrap; gap: 0; }
+.ck-resumen li { font-size: 13.5px; color: var(--text-soft); }
+.ck-resumen li + li::before { content: "·"; margin: 0 8px; color: var(--text-faint); }
 .ck-resumen b { color: var(--text); font-weight: 900; }
 .ck-resumen-off b { color: var(--danger); }
 .ck-hero-fotos { display: none; }
@@ -62,7 +64,7 @@
 .ck-consejo { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: start; padding: 14px; border-radius: 18px; background: #F2EEFF; border: 1px solid #E2DAFF; color: #4B3F7A; }
 .ck-consejo-ico { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: #fff; font-size: 17px; }
 .ck-consejo p { font-size: 13.5px; line-height: 1.45; }
-.ck-consejo button { width: 28px; height: 28px; border-radius: 50%; color: #6B5FA8; cursor: pointer; font-size: 14px; }
+.ck-consejo button { width: 40px; height: 40px; margin: -6px -6px 0 0; border-radius: 12px; color: #6B5FA8; cursor: pointer; font-size: 14px; }
 .ck-consejo button:hover { background: rgba(107, 95, 168, .12); }
 
 /* Productos */
@@ -90,10 +92,11 @@
 .ck-prod-info h4 { font-size: 16.5px; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
 .ck-prod-precio { font-size: 15.5px; font-weight: 800; color: var(--text); }
 .ck-prod-cat { font-size: 12px; color: var(--text-faint); font-weight: 700; }
-.ck-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 800; }
-.ck-chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-.ck-chip.on { color: #1E8A4C; background: #E7F7EE; }
-.ck-chip.off { color: var(--danger); background: #FCEEEE; }
+/* Estado = texto + punto al final (Modo_Perfecto §5) */
+.ck-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--text-soft); }
+.ck-chip::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--punto, currentColor); }
+.ck-chip.on { --punto: #1E8A4C; }
+.ck-chip.off { --punto: var(--danger); color: var(--danger); }
 .ck-prod-acc { display: flex; align-items: center; gap: 10px; padding-top: 12px; border-top: 1px solid var(--border); }
 .ck-editar {
   flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; border-radius: 12px;
