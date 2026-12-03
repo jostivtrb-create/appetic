@@ -5,7 +5,7 @@
 
 - **Tarea:** Camilo (audio 2-dic-2026) pide (1) poder BORRAR insumos que ya no usa y (2) que el agua panela, creada con su costo en ml, sume al costo del producto.
 - **Inicio:** 3 de diciembre de 2026
-- **Estado:** 🔵 Construido y probado en la demo (3-dic-2026) · falta: desplegar reglas de Firebase y publicar la app
+- **Estado:** ✅ Terminada y publicada (3-dic-2026) · reglas desplegadas, app en `main` (Vercel OK) · falta solo que Camilo ponga los precios
 - **Proyecto:** appetic · Inventario (`src/pages/Admin/AdminInventario.jsx`, `src/services/inventario.js`, `src/utils/inventario.js`, `firestore.rules`)
 
 ---
@@ -73,8 +73,8 @@ _(ninguna)_
 - [x] 5 · Aviso «💲 N insumos no tienen precio» con los nombres tocables
 - [x] 6 · `firestore.rules`: el dueño puede borrar insumos
 - [x] 7 · Probado en la demo (`/sabor-del-dia/admin/inventario?preview=1`): precio $2.000/L → 250 ml = $500; editar a $3.000/L; borrar y ocultar quitan de la receta
-- [ ] 8 · Desplegar las reglas (/Actualizar_Reglas_Firebase)
-- [ ] 9 · Publicar la app (pasar a `main` → Vercel)
+- [x] 8 · Desplegar las reglas (/Actualizar_Reglas_Firebase)
+- [x] 9 · Publicar la app (pasar a `main` → Vercel)
 - [ ] 10 · Camilo: abrir el agua panela y ponerle su precio por litro (y a los demás del aviso 💲)
 
 ---
@@ -86,3 +86,4 @@ _(ninguna)_
   - Sobre la marcha: el costo solo se reescribe si cambió el número mostrado, para no pisar con redondeo el promedio de las compras.
   - Riesgo conocido y aceptado: si se elimina una venta VIEJA que gastó un insumo ya borrado, la devolución de stock (`set merge increment`) crea un documento sin nombre; no aparece en la lista (`orderBy('nombre')` lo excluye) ni en recetas, así que no afecta nada visible.
   - Para probar en local hace falta un `.env.local` con claves de mentira (Firebase revienta sin API key); no se sube.
+- **3-dic-2026** — Publicado: `main` (Vercel ✅). Reglas desplegadas con la service-account por la API de Firebase Rules (la CLI daba 403 de serviceusage). Mensaje para Camilo enviado al usuario.
