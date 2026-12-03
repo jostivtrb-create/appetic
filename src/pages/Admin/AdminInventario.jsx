@@ -51,7 +51,6 @@ export default function AdminInventario({ local, productos: todosLosProductos = 
   const activos = (insumos || []).filter(i => i.activo !== false)
   const porId = useMemo(() => Object.fromEntries((insumos || []).map(i => [i.id, i])), [insumos])
   const faltan = porAcabarse(insumos)
-  const valor = activos.reduce((s, i) => s + Math.max(0, Number(i.stock) || 0) * (Number(i.costoUnit) || 0), 0)
   // 🔗 Lo que se vende sin descontar inventario (Camilo no encontraba cómo enlazar, 2-dic-2026).
   const sinEnlazar = productos.filter(p => !recetas[p.id]?.items?.length)
   const comun = { local, api, insumos: activos, porId, recetas, proveedores, por, productos, sinEnlazar }
@@ -63,12 +62,7 @@ export default function AdminInventario({ local, productos: todosLosProductos = 
 
   return (
     <div className={`pv inv inv2${entrar.abierto ? ' pp-dentro' : ''}`} style={coloresComanda(local).vars}>
-      <PanelHero miga={local.nombre} icono="📦" titulo="Inventario" sub="Lo que compras para cocinar, lo que gasta cada plato y lo que se está acabando" chips={[
-        { t: `📦 ${activos.length} insumos` },
-        { t: faltan.length ? `⚠️ ${faltan.length} por acabarse` : '✓ Nada por acabarse', tono: faltan.length ? 'aviso' : 'ok' },
-        { t: `💰 Lo que hay vale ${cop(valor)}` },
-        ...(insumos?.length && sinEnlazar.length ? [{ t: `🔗 ${sinEnlazar.length} sin enlazar`, tono: 'aviso' }] : []),
-      ]} />
+      <PanelHero miga={local.nombre} icono="📦" titulo="Inventario" sub="Lo que compras para cocinar, lo que gasta cada plato y lo que se está acabando" />
       {error && <p className="pv-error" role="alert">{error}</p>}
 
       <PanelCuerpo entrar={entrar} titulo={actual.label} lado={
