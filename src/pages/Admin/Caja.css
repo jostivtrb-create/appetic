@@ -257,6 +257,14 @@
 .pv-venta-total { flex: 0 0 auto; font-weight: 900; color: var(--acc); font-variant-numeric: tabular-nums; }
 .pv-venta.eliminada .pv-venta-info b, .pv-venta.eliminada .pv-venta-total { text-decoration: line-through; color: var(--text-faint); }
 .pv-venta.eliminada small { color: var(--danger); white-space: normal; }
+/* Celular: la hora pasa debajo del concepto y el concepto usa todo el ancho (antes se cortaba en «Gasto…») */
+@media (max-width: 480px) {
+  .pv-venta { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-auto-flow: dense; column-gap: 10px; row-gap: 0; }
+  .pv-venta > .pv-venta-info { grid-column: 1; grid-row: 1; }
+  .pv-venta > .pv-venta-hora { grid-column: 1; grid-row: 2; flex: none; font-size: 11.5px; }
+  .pv-venta > :not(.pv-venta-info):not(.pv-venta-hora) { grid-row: 1 / span 2; align-self: center; }
+  .pv-venta:has(> .pv-x-mini) { grid-template-columns: minmax(0, 1fr) auto auto; }
+}
 .pv-ver-mas { display: block; width: 100%; margin-top: 12px; font: inherit; font-weight: 800; font-size: 14.5px; cursor: pointer; background: transparent; color: var(--acc); border: 1.5px dashed var(--acc-line); border-radius: 13px; padding: 12px; }
 .pv-fin { padding: 12px 0 2px; font-size: 13px; }
 .pv-x-mini { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; font-size: 14px; }

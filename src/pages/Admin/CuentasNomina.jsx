@@ -110,7 +110,7 @@ export default function CuentasNomina({ local, api, usuario, demo }) {
       </div>
       {error && <p className="pv-error" role="alert">{error}</p>}
       <form className="cu-nuevo" onSubmit={agregar}>
-        <input placeholder="Nombre de alguien de tu equipo" maxLength={40} value={nuevo} onChange={e => setNuevo(e.target.value)} />
+        <input placeholder="Nombre de la persona" maxLength={40} value={nuevo} onChange={e => setNuevo(e.target.value)} />
         <button className="pv-mandar" disabled={!nuevo.trim()}>＋ Agregar</button>
       </form>
       {gente === null ? <p className="pv-vacio">Cargando…</p>

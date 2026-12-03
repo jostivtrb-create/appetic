@@ -84,10 +84,10 @@ export function PanelCuerpo({ lado, children, entrar, titulo }) {
 
 // La lista del lado, por grupos. Ítem: { id, icono, nombre, nota?, n?, tono? ('ok'|'aviso'|'off') }
 // En el celular es la lista entera tipo «Ajustes» (con flecha ›) y se entra al detalle (useEntrar).
-export function PanelLado({ icono, titulo, grupos, sel, onSel, pie }) {
+export function PanelLado({ icono, titulo, grupos, sel, onSel, pie, sinCab = false }) {
   return (
     <nav className="pp-nav" aria-label={titulo}>
-      {titulo && <header className="pp-nav-cab"><span className="pp-tile" aria-hidden="true">{icono}</span><b>{titulo}</b></header>}
+      {titulo && !sinCab && <header className="pp-nav-cab"><span className="pp-tile" aria-hidden="true">{icono}</span><b>{titulo}</b></header>}
       {grupos.map((g, gi) => (
         <div key={g.titulo || gi} className="pp-nav-grupo">
           {g.titulo && <p className="pp-nav-tit">{g.titulo}</p>}

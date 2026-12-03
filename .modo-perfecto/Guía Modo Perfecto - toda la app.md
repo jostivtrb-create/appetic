@@ -10,8 +10,8 @@ Estados: ⬜ pendiente · 🔄 en curso · ✅ terminado
 
 ### Panel del local (admin)
 1. ✅ **Caja** — Vender, Ventas, Gastos, Inventario, Cobro, Contar, Mover, Fiados, Abrir/Cerrar caja
-2. 🔄 **Cuentas** — saldos, cierres, nómina, socios
-3. ⬜ **Inventario** — insumos, enlazar productos, contar, proveedores
+2. ✅ **Cuentas** — saldos, cierres, nómina, socios
+3. 🔄 **Inventario** — insumos, enlazar productos, contar, proveedores
 4. ⬜ **Mesero**
 5. ⬜ **Cocina** (comandas)
 6. ⬜ **Domicilios**
@@ -54,4 +54,18 @@ Estados: ⬜ pendiente · 🔄 en curso · ✅ terminado
 
 **Para después**
 - `cb-mini` (control segmentado) sigue en Inventario («Qué productos ver») y en «abrir cuenta» de Vender: revisarlos en sus paneles.
+
+### 2. Cuentas ✅ (2026-12-03)
+
+**Decidido y hecho**
+- Se quitó el encabezado grande (migas + ícono + «Cuentas» + subtítulo + franja de saldos): «Cuentas» ya salía en la cabecera del panel y en la pestaña, y los saldos viven en Saldos. También se quitó el título «📊 Cuentas» de la lista de la izquierda (nueva opción `sinCab` de `PanelLado`).
+- ‹ › de día y mes: botones cuadrados de 40 px.
+- Mes: las tres cifras (ticket, ventas, por la app) alineadas arriba; «Lo más vendido» y «Horas pico» uno debajo del otro (lado a lado dejaban un hueco); las tres descargas (Excel, PDF, Para facturar) en una sola tarjeta con botones del mismo ancho y una línea de explicación.
+- Saldos: las cuentas llenan el ancho (antes quedaba una columna vacía en el PC); el desglose del saldo del negocio solo aparece si tiene más de una parte (si no, repetía el total).
+- Movimientos (también en Caja › Ventas/Gastos e Inventario): en el celular la hora pasa debajo del concepto, que ya no se corta en «Gasto…».
+- Nómina: la gente en una sola columna de filas; texto del campo más corto («Nombre de la persona»).
+- Horario: «Nadie tiene turno hoy» en una línea, sin caja grande.
+- Socios: Reparto y Por entregar uno debajo del otro (sin hueco); el botón de ajustes alineado a la izquierda.
+
+**Patrón que se repite en otros paneles** (decidir igual en cada uno): el encabezado grande `PanelHero` repite el nombre del panel. Se quita en los paneles de arriba (Cuentas, Inventario, Difundir); en las partes de Configuración se mira en su turno.
 

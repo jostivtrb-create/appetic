@@ -56,12 +56,13 @@ export default function CuentasSaldos({ local, api, saldos, usuario }) {
       <section className={`pv-card cu-negocio${negocio.total < 0 ? ' neg' : ''}`} aria-label="Saldo del negocio">
         <header><span aria-hidden="true">📊</span><b>Saldo del negocio</b></header>
         <strong>{cop(negocio.total)}</strong>
-        <ul>
+        {/* El desglose solo si hay más de una parte; si no, repetiría el total (Modo_Perfecto §6) */}
+        {(fiado || negocio.leDeben !== 0 || negocio.nomina !== 0 || negocio.socios !== 0) && <ul>
           <li><span>💰 En las cajas</span><b>{cop(negocio.cajas)}</b></li>
           {(fiado || negocio.leDeben !== 0) && <li><span>🤝 Te deben</span><b>{cop(negocio.leDeben)}</b></li>}
           {negocio.nomina !== 0 && <li><span>👥 Nómina por pagar</span><b className="cu-neg">{cop(negocio.nomina)}</b></li>}
           {negocio.socios !== 0 && <li><span>🤝 Por entregar a socios</span><b className="cu-neg">{cop(negocio.socios)}</b></li>}
-        </ul>
+        </ul>}
         {fiado && (
           <div className="cu-saldo-acc">
             <button type="button" onClick={() => setTeDeben('lista')}>💵 Recibir abono</button>

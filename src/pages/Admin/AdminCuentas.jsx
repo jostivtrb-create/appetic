@@ -69,13 +69,10 @@ export default function AdminCuentas({ local, productos, demo, usuario, onUpdate
 
   return (
     <div className={`pv cu cu2${entrar.abierto ? ' pp-dentro' : ''}`} style={coloresComanda(local).vars}>
-      <PanelHero miga={local.nombre} icono="📊" titulo="Cuentas" sub="Lo que vendes, lo que gastas y lo que te queda" chips={[
-        ...cuentas.slice(0, 2).map(c => ({ t: `${emojiCuenta(c)} ${c.tipo === 'efectivo' ? 'En caja' : c.nombre}: ${cop(saldos[c.id] || 0)}` })),
-        { t: `📊 Saldo del negocio: ${cop(negocio.total)}`, tono: negocio.total < 0 ? 'aviso' : 'ok' },
-      ]} />
+      {/* Sin encabezado grande: «Cuentas» ya está en la cabecera del panel y los saldos viven en Saldos (Modo_Perfecto). */}
 
       <PanelCuerpo entrar={entrar} titulo={actual.label} lado={
-        <PanelLado icono="📊" titulo="Cuentas" sel={vista} onSel={elegir} grupos={[{ items: vistas.map(v => ({ id: v.id, icono: v.ico, nombre: v.label, nota: v.nota })) }]} />
+        <PanelLado icono="📊" titulo="Cuentas" sinCab sel={vista} onSel={elegir} grupos={[{ items: vistas.map(v => ({ id: v.id, icono: v.ico, nombre: v.label, nota: v.nota })) }]} />
       }>
         <div className="cu2-trabajo">
           {vista === 'hoy' && <Dia local={local} api={api} />}
@@ -353,26 +350,16 @@ function Mes({ local, api, demo }) {
 
           {usaRentabilidad(local) && <RentabilidadMes api={api} mes={mes} local={local} demo={demo} />}
 
+          {/* Las tres descargas en una tarjeta, botones del mismo ancho (Modo_Perfecto §3) */}
           <section className="pv-card cu-bajar">
-            <div>
-              <h3>⬇️ Descargar {nombreMes(mes)}</h3>
-              <p className="pv-nota">Ventas, gastos, nómina y el resumen, para tu contador o tu socio.</p>
-            </div>
+            <h3>⬇️ Descargar {nombreMes(mes)}</h3>
             <div className="cu-bajar-btns">
               <button type="button" className="pv-mandar" disabled={!!bajando} onClick={() => bajar('excel')}>{bajando === 'excel' ? 'Preparando…' : '📗 Excel'}</button>
               <button type="button" className="pv-mandar" disabled={!!bajando} onClick={() => bajar('pdf')}>{bajando === 'pdf' ? 'Preparando…' : '📄 PDF'}</button>
+              <button type="button" className="pv-mandar" disabled={!!bajando} onClick={() => bajar('facturar')}>{bajando === 'facturar' ? 'Preparando…' : '🧾 Para facturar'}</button>
             </div>
+            <p className="pv-nota">Excel y PDF: ventas, gastos, nómina y el resumen, para tu contador o tu socio. «Para facturar» trae cada producto vendido, listo para Alegra, Siigo u otro (Appetic no hace facturación electrónica).</p>
             {errorBajar && <p className="pv-nota cu-error" role="alert">{errorBajar}</p>}
-          </section>
-
-          <section className="pv-card cu-bajar">
-            <div>
-              <h3>🧾 Ventas para facturar</h3>
-              <p className="pv-nota">Appetic no hace facturación electrónica. Este Excel trae cada producto vendido en {nombreMes(mes)}, listo para pasarlo al programa con que facturas (Alegra, Siigo u otro).</p>
-            </div>
-            <div className="cu-bajar-btns">
-              <button type="button" className="pv-mandar" disabled={!!bajando} onClick={() => bajar('facturar')}>{bajando === 'facturar' ? 'Preparando…' : '📗 Excel para facturar'}</button>
-            </div>
           </section>
         </>
       )}
