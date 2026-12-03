@@ -37,7 +37,7 @@ Estados: ⬜ pendiente · 🔄 en curso · ✅ terminado
 **Decidido y hecho**
 - Cabecera: se quitó el bloque «logo + nombre + CAJA · JUEVES» (repetía la cabecera del panel). La franja de plata ocupa todo el ancho; en el celular los botones dicen Mover / Fiados / Contar (antes solo ícono).
 - Pestañas Vender · Ventas · Gastos · Inventario en el PC: tipo carpeta, repartidas a lo ancho. En el celular siguen como barra de abajo.
-- Vender: las categorías pasaron de una segunda fila de pestañas a un desplegable al lado del buscador (una sola fila de pestañas por pantalla). Las cuentas (Rápida / Mesa) quedaron dentro de la columna del menú, así el ticket del PC arranca a la misma altura. Botones − + i más grandes (40 px en el celular).
+- Vender: ~~categorías en desplegable~~ → **revertido** (Camilo: «no es orgánico» para el cajero). Las categorías vuelven a pestañas de barra a la vista; quedó como excepción en `gustos-aprendidos.md`. Las cuentas (Rápida / Mesa) quedaron dentro de la columna del menú, así el ticket del PC arranca a la misma altura. Botones − + i más grandes (40 px en el celular).
 - Cobrar: Efectivo / Nequi en columnas iguales; Descuento y Propina con opciones del mismo ancho (en el celular el rótulo va encima para que no se corten); billetes del mismo ancho y «Otro» debajo a lo ancho.
 - Ventas: «Válidas / Eliminadas» pasó a desplegable «Mostrar ▾»; sin título repetido; lista a todo el ancho en el PC.
 - Gastos: sin título repetido; las dos opciones (Insumos / Material) lado a lado y compactas; papelera de 40 px cuadrada; casillas de «repartir compra» y nombres sugeridos de fiados en rejilla, sin pastillas.

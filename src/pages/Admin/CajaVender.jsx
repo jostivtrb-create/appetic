@@ -681,19 +681,22 @@ export default function CajaVender({ local, productos, api, cuentasApi, demo, us
             </div>
           )}
 
-          {/* Buscador y categoría en una fila; la categoría en desplegable, no en otra fila de pestañas (Modo_Perfecto §2 y §4). */}
-          <div className="pv-buscar-fila">
-            <div className="pv-buscar">
-              <span aria-hidden="true">⌕</span>
-              <input ref={buscarRef} type="text" placeholder="Buscar producto…" value={q} onChange={e => setQ(e.target.value)} aria-label="Buscar producto" />
-              {q && <button type="button" aria-label="Limpiar" onClick={() => setQ('')}>✕</button>}
-            </div>
-            {!resultados && pestanas.length > 1 && (
-              <select className="pv-cat" value={pestana?.id || ''} onChange={e => setCat(e.target.value)} aria-label="Categoría">
-                {pestanas.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
-              </select>
-            )}
+          <div className="pv-buscar">
+            <span aria-hidden="true">⌕</span>
+            <input ref={buscarRef} type="text" placeholder="Buscar producto…" value={q} onChange={e => setQ(e.target.value)} aria-label="Buscar producto" />
+            {q && <button type="button" aria-label="Limpiar" onClick={() => setQ('')}>✕</button>}
           </div>
+
+          {/* En la caja las categorías van a la vista, en pestañas: el cajero salta de una a otra con un toque
+              (Camilo, 3-dic-2026: en desplegable «no es orgánico»). Excepción aprendida en Modo_Perfecto. */}
+          {!resultados && pestanas.length > 1 && (
+            <div className="pv-tabs" role="tablist" aria-label="Categorías">
+              {pestanas.map(t => (
+                <button type="button" role="tab" key={t.id} aria-selected={pestana?.id === t.id}
+                  className={pestana?.id === t.id ? 'on' : ''} onClick={() => setCat(t.id)}>{t.label}</button>
+              ))}
+            </div>
+          )}
 
           {disponibles.length === 0 ? <p className="pv-vacio">Todavía no hay productos en el catálogo. Agrégalos en Configuración → Catálogo.</p>
             : resultados && !resultados.length ? <p className="pv-vacio">Nada coincide con «{q}».</p>
