@@ -5,6 +5,7 @@ import ReactDOM from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import './index.css'
 import App from './App.jsx'
+import PantallaError from './components/PantallaError.jsx'
 import { AuthProvider } from './contexts/AuthContext.jsx'
 import { AdminProvider } from './contexts/AdminContext.jsx'
 import { FavoritosProvider } from './contexts/FavoritosContext.jsx'
@@ -25,7 +26,9 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         <AdminProvider>
           <FavoritosProvider>
             <NavUIProvider>
-              <App />
+              <PantallaError>
+                <App />
+              </PantallaError>
             </NavUIProvider>
           </FavoritosProvider>
         </AdminProvider>
